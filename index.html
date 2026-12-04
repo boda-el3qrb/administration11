@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة العقرب لـ ادارة الاعمال | المنصة التفاعلية الشاملة</title>
+  <!-- خط القاهرة وتجول من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <!-- مكتبة Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- مكتبة Three.js للرسومات ثلاثية الأبعاد -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- أيقونات Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            tajawal: ['Tajawal', 'sans-serif'],
+          },
+          colors: {
+            royal: {
+              950: '#040814',
+              900: '#081026',
+              800: '#0f1c3f',
+              700: '#172a5c',
+            },
+            gold: {
+              300: '#fde68a',
+              400: '#fbbf24',
+              500: '#d4af37',
+              600: '#b48a1e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: #d4af37 #081026;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #040814;
+      color: #f8fafc;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #081026;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #d4af37, #926f16);
+      border-radius: 999px;
+    }
+
+    /* خلفية Three.js */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* تأثير الزجاج الفاخر */
+    .glass-panel {
+      background: rgba(11, 20, 44, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card-sub {
+      background: rgba(15, 28, 63, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card-sub:hover {
+      border-color: rgba(212, 175, 55, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    /* بطاقات 3D Tilt */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+      will-change: transform;
+    }
+
+    .tilt-card-inner {
+      transform: translateZ(22px);
+    }
+
+    /* تدرج ذهبي للنصوص */
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #fef08a 0%, #d4af37 50%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-border-glow {
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.22);
+    }
+
+    /* حركات ظهور ناعمة */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-view {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* تمييز البحث */
+    mark.search-hl {
+      background: #fbbf24;
+      color: #040814;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    /* وضع التركيز / ملء الشاشة */
+    body.focus-mode header,
+    body.focus-mode #chapter-nav-bar,
+    body.focus-mode footer {
+      display: none !important;
+    }
+    body.focus-mode #main-container {
+      max-width: 1120px;
+      padding-top: 1.5rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- خلفية 3D الحية -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- زر الخروج من وضع التركيز (يظهر فقط في وضع التركيز) -->
+  <button id="exit-focus-btn" onclick="toggleFocusMode()" class="hidden fixed top-4 left-4 z-50 px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold shadow-xl hover:bg-amber-400 transition flex items-center gap-2">
+    <i class="fa-solid fa-compress"></i>
+    <span>إنهاء وضع التركيز</span>
+  </button>
+
+  <!-- الشريط العلوي الفاخر -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-amber-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- الهوية والعنوان -->
+      <div class="flex items-center gap-3.5 cursor-pointer" onclick="selectView('home')">
+        <div class="w-12 h-12 rounded-2xl bg-slate-950 border-2 border-amber-400/80 p-0.5 overflow-hidden shadow-lg shadow-amber-500/30 shrink-0">
+          <img src="FB_IMG_16506616645260599.jpg" onerror="this.onerror=null;this.src='https://placehold.co/120x120/081026/d4af37?text=العقرب';" alt="شعار منصة العقرب لـ ادارة الاعمال" class="w-full h-full object-cover rounded-xl bg-white" />
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-tight">
+            منصة العقرب السندال
+          </h1>
+          <p class="text-xs text-amber-300/90 font-semibold">المنصة التفاعلية الشاملة</p>
+        </div>
+      </div>
+
+      <!-- شريط البحث الفوري -->
+      <div class="relative flex-1 min-w-[230px] max-w-md order-3 md:order-2 w-full md:w-auto">
+        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400/80 text-sm"></i>
+        <input
+          id="global-search"
+          type="text"
+          placeholder="ابحث في الفصول (مثل: تايلور، بورتر، SMART، التفويض، بيرت)..."
+          class="w-full bg-slate-950/75 border border-amber-500/30 focus:border-amber-400 rounded-xl py-2.5 pr-10 pl-9 text-sm text-white placeholder-slate-400 outline-none transition"
+          oninput="handleSearch(this.value)"
+        />
+        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- أدوات التقدم ووضع التركيز -->
+      <div class="flex items-center gap-2.5 order-2 md:order-3">
+        <!-- عداد الإنجاز -->
+        <div class="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-amber-500/25 flex items-center gap-2.5" title="نسبة إتمام مذاكرة الفصول">
+          <div class="text-right">
+            <div class="text-[11px] text-slate-400 leading-none">تقدم المذاكرة</div>
+            <div class="text-xs font-extrabold text-amber-400 mt-0.5"><span id="progress-count">0</span>/6 فصول (<span id="progress-percent">0</span>%)</div>
+          </div>
+          <div class="w-12 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar-fill" class="h-full bg-gradient-to-l from-amber-300 to-amber-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- زر وضع التركيز -->
+        <button onclick="toggleFocusMode()" class="p-2.5 rounded-xl bg-slate-900/80 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 transition" title="وضع التركيز / ملء الشاشة">
+          <i class="fa-solid fa-expand"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط التنقل السريع بين الفصول -->
+    <nav id="chapter-nav-bar" class="border-t border-slate-800/80 bg-slate-950/55">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="selectView('home')" id="nav-btn-home" class="nav-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-amber-500 text-slate-950 shadow">
+          <i class="fa-solid fa-house"></i>
+          <span>الرئيسية</span>
+        </button>
+        <div id="chapter-pills-container" class="flex items-center gap-2"></div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- صندوق نتائج البحث الفوري -->
+  <div id="search-results-drawer" class="hidden relative z-30 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-5">
+    <div class="glass-panel rounded-2xl p-5 border-amber-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-amber-300 flex items-center gap-2">
+          <i class="fa-solid fa-sparkles"></i>
+          <span>نتائج البحث الفوري (<span id="search-hits-count">0</span>)</span>
+        </h3>
+        <button onclick="clearSearch()" class="text-xs text-slate-300 hover:text-amber-300 px-3 py-1 rounded-lg bg-slate-900">إغلاق البحث</button>
+      </div>
+      <div id="search-results-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- الحاوية الرئيسية للمحتوى -->
+  <main id="main-container" class="relative z-10 flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
+    <!-- يتم حقن محتوى الصفحة الرئيسية أو الفصل المختار هنا -->
+  </main>
+
+  <!-- تذييل الصفحة وقسم التواصل الفاخر -->
+  <footer class="relative z-10 glass-panel border-t border-amber-500/25 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800/80">
+        <!-- شعار المنصة في التذييل -->
+        <div class="flex items-center gap-3.5 text-center sm:text-right">
+          <div class="w-12 h-12 rounded-2xl bg-slate-950 border-2 border-amber-400/70 p-0.5 overflow-hidden shadow-lg shadow-amber-500/20 shrink-0">
+            <img src="FB_IMG_16506616645260599.jpg" onerror="this.onerror=null;this.src='https://placehold.co/120x120/081026/d4af37?text=العقرب';" alt="منصة العقرب لـ ادارة الاعمال" class="w-full h-full object-cover rounded-xl bg-white" />
+          </div>
+          <div>
+            <div class="text-base font-black text-white"><span class="text-gold-gradient">منصة العقرب لـ ادارة الاعمال</span></div>
+            <p class="text-xs text-slate-400 mt-0.5">تواصل معنا مباشرة عبر منصات التواصل الاجتماعي</p>
+          </div>
+        </div>
+
+        <!-- أزرار التواصل الاجتماعي الفاخرة -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <!-- واتساب -->
+          <a href="https://wa.me/201117632401" target="_blank" rel="noopener noreferrer" dir="ltr"
+             class="group px-4 py-2.5 rounded-2xl bg-emerald-950/70 hover:bg-emerald-500 border border-emerald-400/40 text-emerald-300 hover:text-slate-950 font-extrabold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:shadow-emerald-500/30 flex items-center gap-2.5">
+            <i class="fa-brands fa-whatsapp text-lg text-emerald-400 group-hover:text-slate-950 transition"></i>
+            <span>+201117632401</span>
+          </a>
+
+          <!-- انستجرام -->
+          <a href="https://www.instagram.com/xx__abn_sayed__xx?avpt=MWo3eWc2dHB3cG11eg==" target="_blank" rel="noopener noreferrer"
+             class="group px-4 py-2.5 rounded-2xl bg-pink-950/65 hover:bg-gradient-to-r hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 border border-pink-400/40 text-pink-200 hover:text-white font-extrabold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:shadow-pink-500/30 flex items-center gap-2.5">
+            <i class="fa-brands fa-instagram text-lg text-pink-400 group-hover:text-white transition"></i>
+            <span>انستجرام</span>
+          </a>
+
+          <!-- فيسبوك -->
+          <a href="https://www.facebook.com/share/16VtQgW5rKn/" target="_blank" rel="noopener noreferrer"
+             class="group px-4 py-2.5 rounded-2xl bg-blue-950/70 hover:bg-blue-600 border border-blue-400/40 text-blue-200 hover:text-white font-extrabold text-xs sm:text-sm transition-all duration-300 shadow-lg hover:shadow-blue-500/30 flex items-center gap-2.5">
+            <i class="fa-brands fa-facebook-f text-base text-blue-400 group-hover:text-white transition"></i>
+            <span>فيسبوك</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>جميع الحقوق محفوظة لـ <strong class="text-amber-300">منصة العقرب لـ ادارة الاعمال</strong></span>
+        </div>
+        <div>الملخصات التفاعلية الكاملة • جميع الفصول الستة</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- صندوق رسائل مخصص (بديل alert) -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="glass-panel border-amber-400/50 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-amber-400 text-lg"></i>
+      <span id="toast-message" class="text-sm font-bold text-white"></span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. قاعدة البيانات الأكاديمية الكاملة للفصول الستة (من المنهج المرفق فقط)
+    // =========================================================================
+    const CHAPTERS_DATA = [
+      {
+        id: 1,
+        number: "الفصل الأول",
+        title: "تطور الإدارة",
+        subtitle: "من الحضارات القديمة والثورة الصناعية إلى المدارس الكلاسيكية والسلوكية والكمية والحديثة",
+        icon: "fa-landmark-dome",
+        accentHex: 0xd4af37,
+        badgeColor: "from-amber-400 to-yellow-600",
+        geometryType: "pyramid",
+        summaryLead: "الإدارة ممارسة قديمة قدم التاريخ الإنساني، تطورت عبر العصور والحضارات استجابةً لتطور المجتمعات والمشروعات وظهور المصانع الكبرى، وصولاً إلى المدارس الفكرية الحديثة.",
+        sections: [
+          {
+            title: "1. الأصول التاريخية للإدارة",
+            icon: "fa-scroll",
+            items: [
+              {
+                heading: "الحضارة السومرية (3000 ق.م) وقانون حمورابي",
+                body: "يُعد السومريون أول من احتفظ بسجلات مكتوبة للمعاملات التجارية واستخدم العملات الطينية لإثبات السداد. ثم جاء <strong>قانون حمورابي</strong> (282 مادة في 12 قسماً) لينظم المعاملات التجارية والاقتصادية والأمنية والاجتماعية بدقة."
+              },
+              {
+                heading: "الحضارة الفرعونية",
+                body: "تجلت الإدارة في بناء الأهرامات والمشروعات الكبرى من خلال <strong>تقسيم العمل والتخصص ووحدة الأمر</strong>، وفي <strong>دستور حور محب (1213 ق.م)</strong> لمحاربة فساد جباة الضرائب وابتزاز الفلاحين، كما برز التخطيط الاستراتيجي وإدارة المخازن وتخزين القمح في عهد <strong>سيدنا يوسف عليه السلام (نحو 1400 ق.م)</strong>."
+              },
+              {
+                heading: "الإغريق والرومان",
+                body: "عزز <strong>سقراط وأفلاطون</strong> مفهوم الإدارة كمهارة وفن وتقسيم العمل والتخصص. وأسهم <strong>الرومان</strong> في توحيد المقاييس والأوزان والعملات، وتقسيم الإمبراطورية (284 ق.م) كأصل لتفويض السلطة وتسلسل القيادة، وظهور الشكل العام للشركات وطرح الأسهم."
+              },
+              {
+                heading: "العصور الوسطى والفتوحات الإسلامية وعصر النهضة",
+                body: "ازدهرت في الدولة الإسلامية إدارة بيت المال والزكاة والجباية والعملات الذهبية والقروض بفائدة صفرية، ثم اتسعت التجارة بالرحلات والحروب الصليبية. وشهد <strong>عصر النهضة الإيطالي (القرن 14)</strong> ظهور الطباعة والبنوك وأول منظمة متعددة الجنسيات (<strong>فلورانس كومباني أوف باردي</strong>)."
+              },
+              {
+                heading: "الثورة الصناعية (الأولى 1760–1830م والثانية 1860–1900م)",
+                body: "نقلت الإنتاج من المنزل والورش الصغيرة إلى المصانع الكبرى والآلة البخارية والتلغراف والسكك الحديدية. وأبرز <strong>آدم سميث</strong> (ثروة الأمم) مزايا التخصص وتقسيم العمل في خفض التكلفة وتقليل زمن التدريب وزيادة الحاجة للتنسيق الإداري، ومع تضخم المصانع ظهرت مشكلات تحفيز العمال والحاجة لنظريات علمية."
+              }
+            ]
+          },
+          {
+            title: "2. المدرسة الكلاسيكية (نهاية القرن 19)",
+            icon: "fa-gears",
+            items: [
+              {
+                heading: "أولاً: نظرية الإدارة العلمية (تايلور، جانت، جلبرت)",
+                body: "• <strong>فريدريك تايلور (أبو الإدارة العلمية):</strong> ركز على الكفاءة الإنتاجية للعامل عبر دراسات الوقت، وتقسيم العمل، ونظام <strong>الأجر بالقطعة والقطعة التفاضلية</strong>، ووضع <strong>4 مبادئ</strong>: (1) منهجية علمية لكل خطوة، (2) اختيار وتدريب علمي للعمال، (3) تعاون الإدارة والعمال، (4) تقسيم العمل والمسؤولية بين الإدارة والعمال.<br>• <strong>هنري جانت:</strong> ابتكر <strong>مخططات جانت الزمنية</strong> لجدولة المهام والوقت، وربط الحوافز بأمان مادي أكبر للعمال.<br>• <strong>فرانك وليليان جلبرت:</strong> درسا الحركة وصوراها لتبسيط خطوات العمل وتقليل الإجهاد (وقسّم فرانك الحركة إلى 17 نوعاً).<br>• <strong>الانتقادات:</strong> التركيز على الكفاءة الفنية والإنتاجية وإغفال الاستراتيجية والجانب النفسي والاجتماعي للعامل والنقابات."
+              },
+              {
+                heading: "ثانياً: نظرية الوظائف الإدارية (هنري فايول)",
+                body: "تناولت التنظيم الإداري الكلي للمنشأة؛ فقسّم فايول أنشطة المشروع الصناعي إلى <strong>6 أقسام</strong> (المالية، التقنية/الإنتاج، التجارية، الإدارية، الأمنية، المحاسبية)، وحدد <strong>5 وظائف للمدير</strong> (التخطيط، التنظيم، القيادة، التنسيق، الرقابة)، وصاغ <strong>14 مبدأً للإدارة</strong> (مثل: تقسيم العمل، السلطة والمسؤولية، وحدة الأمر، وحدة التوجيه، المركزية، تدرج السلطة، وروح الجماعة)."
+              },
+              {
+                heading: "ثالثاً: البيروقراطية (ماكس فيبر)",
+                body: "تقوم على تمركز السلطة في <strong>المنصب/المكتب</strong> لا في الشخص؛ وميّز بين 3 أنواع للسلطة: <strong>التقليدية، الكاريزمية، والشرعية (القانونية)</strong>. وحدد خصائص النموذج البيروقراطي (الولاء للوظيفة، الاحتراف، التعيين بالكفاءة والتعاقد، القواعد والمستندات المكتوبة، التدرج الهرمي، التخصص). ومن سلبياتها الجمود، مقاومة التغيير، إغفال رغبات الأفراد، والاكتفاء بالحد الأدنى للأداء.<br><em>(التكامل بين الرواد: تايلور ركز على الخطوط الأمامية، وفيبر على الإدارة الوسطى، وفايول على الإدارة العليا).</em>"
+              }
+            ]
+          },
+          {
+            title: "3. مدرسة الإدارة السلوكية (العلاقات الإنسانية والسلوك التنظيمي)",
+            icon: "fa-users-gear",
+            items: [
+              {
+                heading: "العلاقات الإنسانية وتجارب هوثورن",
+                body: "• <strong>هوغو مونستر برج:</strong> دعا للربط بين الإدارة العلمية وعلم النفس الصناعي.<br>• <strong>ماري باركر فوليت:</strong> اهتمت بالتعاون والسلطة وحل الصراع بثلاث طرق (السيطرة، التسوية، الدمج/التكامل).<br>• <strong>تجارب هوثورن (إلتون مايو وفريتز روثليسبيرجر):</strong> أثبتت أن <strong>المجموعات غير الرسمية</strong> والعلاقات الإنسانية بين المشرفين والمرؤوسين والأقران تؤثر في الإنتاجية أكثر من العوامل المادية."
+              },
+              {
+                heading: "نظريات التحفيز وصنع القرار والسلوك",
+                body: "• <strong>هرم ماسلو للحاجات (1943):</strong> رتب الحاجات الإنسانية تصاعدياً في 5 مستويات (الفسيولوجية، الأمنية، الاجتماعية، التقدير، تحقيق الذات).<br>• <strong>نظرية العاملين لهيرزبرج (1968):</strong> فرّقت بين <strong>عوامل صحية/عدم الرضا</strong> (الأجر، ظروف العمل، الإشراف، السياسات؛ غيابها يسبب السخط) و<strong>عوامل حافزة/مرضية</strong> (الإنجاز، التقدير، طبيعة العمل، المسؤولية، النمو).<br>• <strong>هربرت سايمون:</strong> ركز على صنع القرار والبحث عن حل <em>جيد بما فيه الكفاية</em> بدلاً من الحل الأمثل المطلق.<br>• <strong>نظرية X ونظرية Y (دوجلاس ماكجريجور):</strong> <strong>X</strong> سلبية (الإنسان يكره العمل ويتجنب المسؤولية ويحتاج للإكراه والرقابة)، بينما <strong>Y</strong> إيجابية (الإنسان يحب العمل ويتحمل المسؤولية ويمارس الرقابة الذاتية ويبتكر)."
+              }
+            ]
+          },
+          {
+            title: "4. مدرسة الإدارة الكمية ومدرسة الإدارة الحديثة",
+            icon: "fa-atom",
+            items: [
+              {
+                heading: "مدرسة الإدارة الكمية",
+                body: "نشأت في الحرب العالمية الثانية وانتقلت للأعمال، وتستخدم النماذج الرياضية والإحصائية لدعم القرار في 3 مجالات: <strong>علم الإدارة، إدارة العمليات، ونظم المعلومات الإدارية</strong>. ومن أشهر أدواتها: البرمجة الخطية، المسار الحرج، جودة الأمر الاقتصادي، <strong>نظرية الألعاب</strong> (نيومان ومورجنستيرن، ناش)، و<strong>أسلوب بيرت (PERT)</strong> لتقدير أزمنة المهام."
+              },
+              {
+                heading: "مدرسة الإدارة الحديثة (6 مناهج متكاملة)",
+                body: "1. <strong>نهج العملية (كونتز):</strong> الإدارة عملية مستمرة ودائرية (تخطيط، تنظيم، قيادة، رقابة) تحول المدخلات لمخرجات.<br>2. <strong>نهج النظم (كارل فون بيرتالانفي):</strong> يفرق بين <strong>الأنظمة المغلقة</strong> (المعزولة للبيئة المستقرة) و<strong>الأنظمة المفتوحة</strong> (المتفاعلة مع البيئة والمناسبة للتغير).<br>3. <strong>النهج الموقفي/الظرفي:</strong> لا توجد طريقة مثلى واحدة لكل المواقف؛ القرار يتوقف على متغيرات الموقف والبيئة.<br>4. <strong>الإدارة الاستراتيجية:</strong> تحليل البيئة الداخلية والخارجية (SWOT) وصياغة وتنفيذ وتقييم الاستراتيجية، ومن أدواتها <strong>مصفوفة أنسوف</strong>.<br>5. <strong>الإدارة اليابانية (إدوارد دمينج 1950):</strong> ترتكز على <strong>إدارة الجودة الشاملة (TQM)</strong> والتحسين المستمر وتقليل التباين ومشاركة العاملين.<br>6. <strong>نهج التميز (بيتر وترمان 1982):</strong> التركيز على التنفيذ، القرب من العميل، ريادة الأعمال، الإنتاجية عبر البشر، والبساطة الإدارية."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        number: "الفصل الثاني",
+        title: "الإدارة والعملية الإدارية",
+        subtitle: "ماهية الإدارة، الكفاءة والفعالية، مكونات العملية الإدارية، المستويات والمهارات، أدوار مينتزبرج، وبيئة المنظمة",
+        icon: "fa-diagram-project",
+        accentHex: 0x38bdf8,
+        badgeColor: "from-sky-400 to-blue-600",
+        geometryType: "octahedron",
+        summaryLead: "تتناول الإدارة التنسيق الفعال والكفء للموارد البشرية والمادية والمالية والمعلوماتية والتكنولوجية لتحقيق أهداف المنظمة في ظل تفاعل مستمر مع بيئتها الداخلية والخارجية.",
+        sections: [
+          {
+            title: "1. ماهية الإدارة: الوظيفية (Management) والتنظيمية (Administration)",
+            icon: "fa-building-columns",
+            items: [
+              {
+                heading: "الفرق بين Management و Administration",
+                body: "• <strong>الإدارة الوظيفية/التنفيذية (Management):</strong> طريقة منظمة لإدارة الأفراد والموارد الخمسة (<strong>5M</strong>: المال، الأفراد، المواد، الآلات، الطرق) لتنفيذ الخطط والسياسات، وتتركز في الإدارة الوسطى والدنيا.<br>• <strong>الإدارة التنظيمية (Administration):</strong> أوسع نطاقاً وتمثل قمة الهرم، وتُعنى بوضع الرؤية والغايات والاستراتيجيات والخطط والسياسات العامة لتحقيق أهداف أصحاب المصالح."
+              },
+              {
+                heading: "المفاهيم الأساسية: المنظمة، الموارد، وعملية التحويل",
+                body: "• <strong>المنظمة:</strong> مجموعة أفراد يعملون معاً لتحقيق أهداف ذات منافع متبادلة.<br>• <strong>الموارد:</strong> بشرية، مادية، مالية، معلوماتية، وتكنولوجية.<br>• <strong>الإدارة كعملية تحويل:</strong> مدخلات (موارد) ← معالجة (وظائف الإدارة) ← مخرجات (سلع وخدمات) ← مردود وأثر (تغذية عكسية)."
+              }
+            ]
+          },
+          {
+            title: "2. الكفاءة والفعالية والأداء التنظيمي",
+            icon: "fa-bullseye",
+            items: [
+              {
+                heading: "التمييز الجوهري بين الكفاءة والفعالية",
+                body: "• <strong>الكفاءة (Efficiency):</strong> <em>«أداء الشيء بطريقة صحيحة» (Do things right)</em>؛ أي حسن استغلال الموارد المتاحة وتقليل الهدر والتكلفة والوقت.<br>• <strong>الفعالية (Effectiveness):</strong> <em>«أداء الشيء الصحيح» (Do the right things)</em>؛ أي اختيار الأهداف المناسبة ومدى تحققها وإرضاء العملاء.<br>• <strong>الأداء التنظيمي:</strong> محصلة الكفاءة والفعالية معاً؛ ويبلغ ذروته عندما يختار المديرون الأهداف الصحيحة ويحققونها بأفضل استخدام للموارد."
+              }
+            ]
+          },
+          {
+            title: "3. مكونات العملية الإدارية والمستويات والمهارات",
+            icon: "fa-layer-group",
+            items: [
+              {
+                heading: "وظائف الإدارة الأربعة ووظائف المنظمة",
+                body: "• <strong>وظائف الإدارة (متتابعة ومتداخلة في كل المنظمات):</strong> (1) <strong>التخطيط</strong> (تحديد الأهداف والاستراتيجية)، (2) <strong>التنظيم</strong> (بناء الهيكل وتوزيع السلطة والمهام)، (3) <strong>القيادة</strong> (التأثير والتحفيز والتواصل)، (4) <strong>الرقابة</strong> (قياس الأداء ومقارنته بالمعايير والتصحيح).<br>• <strong>وظائف المنظمة (المشروع):</strong> تختلف حسب نشاط المنظمة وتشمل: الإنتاج، الموارد البشرية، التمويل، التسويق، المشتريات والمخازن، والبحوث والتطوير."
+              },
+              {
+                heading: "المستويات الإدارية الثلاثة والمهارات الإدارية",
+                body: "• <strong>الإدارة العليا:</strong> مسؤولة عن المنظمة ككل والرؤية والأهداف الاستراتيجية، وتحتاج بالدرجة الأولى إلى <strong>المهارات الفكرية/المفاهيمية</strong>.<br>• <strong>الإدارة الوسطى:</strong> تربط العليا بالتنفيذية وتدير الأقسام وتدرب المشرفين، وتحتاج إلى مزيج متوازن من المهارات.<br>• <strong>الإدارة التنفيذية (الصف الأول):</strong> تشرف يومياً على العاملين المنفذين، وتحتاج بدرجة أكبر إلى <strong>المهارات الفنية</strong>.<br>• <strong>المهارات الإنسانية:</strong> القدرة على العمل مع الناس وتحفيزهم والتواصل معهم، وهي <strong>مطلوبة بدرجة عالية في جميع المستويات</strong>."
+              }
+            ]
+          },
+          {
+            title: "4. أدوار المديرين العشرة (هنري مينتزبرج) وبيئة المنظمة",
+            icon: "fa-globe",
+            items: [
+              {
+                heading: "تصنيف مينتزبرج لأدوار المدير العشرة (3 مجموعات)",
+                body: "1. <strong>الأدوار الشخصية/التفاعلية:</strong> ممثل المنظمة (رمزي/احتفالي)، القائد، حلقة الوصل.<br>2. <strong>الأدوار المعلوماتية:</strong> المراقب (جمع المعلومات)، الناشر (توزيعها داخلياً)، المتحدث الرسمي (نقلها للخارج).<br>3. <strong>الأدوار القرارية:</strong> الريادي (التطوير والتغيير)، معالج المشاكل (الأزمات غير المتوقعة)، موزع الموارد، المفاوض."
+              },
+              {
+                heading: "بيئة المنظمة (الداخلية والخارجية وقوى بورتر ودورة الصناعة)",
+                body: "• <strong>البيئة الداخلية:</strong> الهوية (الاسم، الرؤية، الرسالة)، الاستراتيجية، الموارد، والعمليات.<br>• <strong>البيئة الخارجية المباشرة (بيئة المهام):</strong> الموردون، العملاء، المنافسون (ويحللها <strong>نموذج بورتر للقوى الخمس</strong>: شدة المنافسة، تهديد الداخلين الجدد، تهديد البدائل، قوة مساومة العملاء، قوة مساومة الموردين)، والجهات الحكومية والنقابات. كما تتأثر بـ<strong>دورة حياة الصناعة</strong> (الولادة، النمو، الهزة، النضج، الانحدار).<br>• <strong>البيئة العامة والدولية:</strong> العوامل الاقتصادية، السياسية والقانونية، الاجتماعية والثقافية، التكنولوجية (كثيفة رأس المال أو كثيفة العمل؛ واستراتيجيتا القائد أو تابع القائد)، والعولمة وثورة المعلومات."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        number: "الفصل الثالث",
+        title: "التخطيط",
+        subtitle: "الوظيفة الأولى في الإدارة: الأسلوب العلمي، مستويات التخطيط، أهداف SMART، تحليل SWOT، وركائز الخطة",
+        icon: "fa-compass-drafting",
+        accentHex: 0x10b981,
+        badgeColor: "from-emerald-400 to-teal-600",
+        geometryType: "icosahedron",
+        summaryLead: "التخطيط هو الوظيفة الإدارية الأولى والأساسية التي تنصب على المستقبل لتحديد الأهداف واختيار أفضل مسارات العمل وتخصيص الموارد اللازمة لتحقيقها.",
+        sections: [
+          {
+            title: "1. مفهوم التخطيط والأسلوب العلمي لعملية التخطيط",
+            icon: "fa-route",
+            items: [
+              {
+                heading: "ماهية التخطيط وخطواته العلمية الـ 11",
+                body: "التخطيط سلوك إنساني منظم يهدف لتحقيق غاية مستقبلية بموارد محدودة ويقوم على المفاضلة بين البدائل. ويمر بالأسلوب العلمي التالي:<br><strong>(1) التنبؤ بالمستقبل ← (2) تقدير الموقف الحالي ← (3) تحديد الأهداف ← (4) تحديد الأنشطة والأعمال ← (5) تحديد الإمكانيات والقيود ← (6) تحديد البدائل ← (7) تقييم البدائل ← (8) اختيار البديل الأمثل (الخطة) ← (9) التنفيذ ← (10) المتابعة ← (11) التغذية المرتدة/العكسية.</strong>"
+              },
+              {
+                heading: "الخطوات الثلاث الكبرى لعملية التخطيط",
+                body: "(1) تحديد رسالة وأهداف المنظمة، (2) تحليل الوضع الحالي والبيئة وصياغة الاستراتيجية، (3) تنفيذ الاستراتيجية وتخصيص الموارد والمسؤوليات."
+              }
+            ]
+          },
+          {
+            title: "2. أنواع ومستويات التخطيط",
+            icon: "fa-sitemap",
+            items: [
+              {
+                heading: "التقسيم حسب الفترة الزمنية وحسب المستوى الإداري",
+                body: "• <strong>حسب الزمن:</strong> <strong>طويل المدى</strong> (أكثر من 5 سنوات؛ عام وأقل تفصيلاً)، <strong>متوسط المدى</strong> (من 2 إلى 5 سنوات)، <strong>قصير المدى</strong> (من 3 أيام حتى سنتين؛ تفصيلي ودقيق).<br>• <strong>حسب المستوى الإداري والتأثير:</strong><br>  - <strong>التخطيط الاستراتيجي (الإدارة العليا):</strong> يحدد الرسالة والأهداف والسياسات العامة طويلة الأجل للمنظمة ككل.<br>  - <strong>التخطيط التكتيكي (الإدارة الوسطى):</strong> يترجم الخطط الاستراتيجية إلى خطط للأقسام والوظائف (إنتاج، تسويق، مالية...).<br>  - <strong>التخطيط التشغيلي (الإدارة التنفيذية):</strong> يركز على الجداول اليومية والقصيرة والبرامج والموازنات داخل الوحدات الفرعية."
+              }
+            ]
+          },
+          {
+            title: "3. مراحل التخطيط: الرسالة، أهداف SMART، وصياغة SWOT",
+            icon: "fa-chess-knight",
+            items: [
+              {
+                heading: "الفرق بين الرسالة والهدف والاستراتيجية وخصائص الهدف الجيد",
+                body: "• <strong>الرسالة:</strong> سبب وجود المنظمة والغرض من إنشائها (من عملاؤنا؟ ما حاجتهم؟ كيف نلبيها؟).<br>• <strong>الهدف:</strong> النتيجة النهائية المحددة المطلوب بلوغها خلال فترة زمنية.<br>• <strong>الاستراتيجية:</strong> المسارات والسياسات والاتجاهات لتحقيق الأهداف والرسالة.<br>• <strong>شروط الهدف الجيد (SMART):</strong> <strong>محدد (Specific)، قابل للقياس (Measurable)، قابل للتحقيق (Achievable)، واقعي (Realistic)، ومرتبط بإطار زمني (Time-bound)</strong>."
+              },
+              {
+                heading: "صياغة الاستراتيجية (SWOT) وتنفيذها",
+                body: "تُصاغ الاستراتيجية بتحليل البيئة الداخلية لتحديد <strong>نقاط القوة (S) ونقاط الضعف (W)</strong>، والبيئة الخارجية لتحديد <strong>الفرص (O) والتهديدات (T)</strong>. ثم تُنفّذ الاستراتيجية في <strong>5 خطوات</strong>: تحديد مسؤولية التنفيذ، صياغة خطط عمل مفصلة، وضع جدول زمني بأهداف قابلة للقياس، تخصيص الموارد، ومساءلة الأفراد والمجموعات."
+              }
+            ]
+          },
+          {
+            title: "4. عناصر/ركائز التخطيط السبعة ومقومات نجاحه",
+            icon: "fa-cubes",
+            items: [
+              {
+                heading: "الركائز السبعة للتخطيط وشروط السياسة الجيدة",
+                body: "1. <strong>الأهداف</strong> | 2. <strong>السياسات</strong> (مرشد عام لاتخاذ القرار؛ ويشترط فيها: عكس الأهداف، القابلية للتنفيذ، الوضوح، التكامل، المرونة، الكتابة، والمراجعة المستمرة) | 3. <strong>الإجراءات</strong> (خطوات متتابعة زمنياً لتنفيذ عمل) | 4. <strong>القواعد</strong> (أوامر محددة لما يُفعل أو يُمنع في موقف معين دون تتابع زمني) | 5. <strong>البرامج</strong> (خطة عمل مرتبطة بتوقيت زمني) | 6. <strong>الموازنات</strong> (تعبير رقمي ومالي عن الخطة) | 7. <strong>الاستراتيجيات</strong>."
+              },
+              {
+                heading: "مقومات التخطيط الفعال",
+                body: "اقتناع ودعم الإدارة العليا، التكامل مع التنظيم والرقابة، وضوح السياسات التشغيلية، ووجود جهاز أو إدارة متخصصة للتخطيط تضم كوادر مؤهلة علمياً وإحصائياً."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        number: "الفصل الرابع",
+        title: "التنظيم",
+        subtitle: "بناء الهيكل التنظيمي، المبادئ الـ 12، مراحل التنظيم، أنواع السلطة، التطوير وإعادة التنظيم، وتفويض السلطة",
+        icon: "fa-network-wired",
+        accentHex: 0xa855f7,
+        badgeColor: "from-purple-400 to-indigo-600",
+        geometryType: "dodecahedron",
+        summaryLead: "التنظيم هو الإطار الذي يرتب الجهود البشرية ويحدد الاختصاصات والسلطات والمسؤوليات والعلاقات الرسمية لتنفيذ الخطط بكفاءة وتنسيق تام.",
+        sections: [
+          {
+            title: "1. ماهية التنظيم وأبعاده وأنواعه وأنماطه",
+            icon: "fa-sitemap",
+            items: [
+              {
+                heading: "الأبعاد الثلاثة للتنظيم ومهامه",
+                body: "• <strong>البعد الوظيفي:</strong> تطوير قواعد وإجراءات سير العمل.<br>• <strong>التنظيم كوسيلة:</strong> تحديد العلاقات بين العاملين وأدوات العمل.<br>• <strong>البعد المؤسسي:</strong> الهوية الكلية المميزة للمنظمة.<br>• <strong>مهامه:</strong> تحديد الواجبات لكل وحدة، وتحديد العمالة اللازمة، وتحديد وسائل العمل وفق الأهداف والبيئة."
+              },
+              {
+                heading: "التنظيم الرسمي وغير الرسمي وأنماط التنظيم",
+                body: "• <strong>التنظيم الرسمي:</strong> يحدد الهيكل والعلاقات وقنوات الاتصال والقواعد المكتوبة.<br>• <strong>التنظيم غير الرسمي:</strong> ينشأ تلقائياً لإشباع حاجات اجتماعية ونفسية دون قواعد مكتوبة، ويمكن للقائد الذكي توظيفه لدعم الأهداف.<br>• <strong>أنماط التنظيم:</strong> صغير، متكامل متوسط، ومتنوع (تختلف في خطوط المنتجات، قنوات التوزيع، الهيكل، تقييم الأداء، والبحوث والتطوير)."
+              }
+            ]
+          },
+          {
+            title: "2. مبادئ التنظيم الاثنا عشر (12 مبدأً)",
+            icon: "fa-scale-balanced",
+            items: [
+              {
+                heading: "القواعد الحاكمة لبناء الهياكل التنظيمية",
+                body: "1. <strong>وحدة الهدف</strong> | 2. <strong>التخصيص</strong> (تقسيم العمل لرفع المهارة) | 3. <strong>وحدة الأمر</strong> (رئيس واحد لكل مرؤوس منعاً للتضارب) | 4. <strong>نطاق الإشراف</strong> (عدد المرؤوسين التابعين لمدير واحد؛ يتسع في الأعمال الروتينية ويضيق في المعقدة) | 5. <strong>قصر خطوط السلطة</strong> (تقليل المستويات الإدارية لتسريع القرار) | 6. <strong>تفويض السلطة</strong> | 7. <strong>التنسيق</strong> | 8. <strong>مرونة التنظيم</strong> | 9. <strong>توازن السلطة والمسؤولية</strong> | 10. <strong>تجميع الأعمال المتشابهة</strong> | 11. <strong>المركزية واللامركزية</strong> | 12. <strong>فعالية الاتصالات</strong>."
+              }
+            ]
+          },
+          {
+            title: "3. مراحل التنظيم الـ 9 وأنواع السلطة واللامركزية",
+            icon: "fa-diagram-next",
+            items: [
+              {
+                heading: "خطوات عملية التنظيم وأسس التقسيم الإداري",
+                body: "تمر بـ <strong>9 مراحل</strong>: (1) تحديد الأهداف، (2) تحديد الأنشطة، (3) تحليل الأنشطة لأعمال، (4) تجميع الأنشطة في وحدات وفق أحد 5 أسس: <strong>الوظيفة، المنتج، العملاء، المناطق الجغرافية، أو مراحل الإنتاج</strong>، (5) تحديد الاختصاصات، (6) تحديد السلطات والمسؤوليات، (7) رسم <strong>الخريطة التنظيمية</strong>، (8) إعداد <strong>الدليل التنظيمي</strong>، (9) المتابعة والتحسين."
+              },
+              {
+                heading: "أنواع السلطة الأربعة والفرق بين اللامركزية والتفويض",
+                body: "• <strong>أنواع السلطة:</strong> <strong>تنفيذية</strong> (ملزمة ومباشرة في خط القيادة)، <strong>استشارية</strong> (نصح ومشورة غير ملزمة)، <strong>وظيفية</strong> (مستمدة من التخصص الفني كالموارد البشرية والمالية)، و<strong>سلطة اللجان</strong>.<br>• <strong>اللامركزية مقابل التفويض:</strong> اللامركزية نقل دائم/تشريعي لسلطة اتخاذ القرار للمستويات الأدنى أو الفروع، أما <strong>التفويض</strong> فهو منح إداري مؤقت من الرئيس للمرؤوس لأداء مهمة محددة <strong>مع بقاء الرئيس المفوِّض مسؤولاً عن النتائج النهائية</strong>."
+              }
+            ]
+          },
+          {
+            title: "4. التطوير التنظيمي، إعادة التنظيم، وتفويض السلطة",
+            icon: "fa-handshake-angle",
+            items: [
+              {
+                heading: "التطوير التنظيمي وأسباب إعادة التنظيم",
+                body: "• <strong>التطوير التنظيمي:</strong> جهد مستمر وشامل تقوده الإدارة العليا لتحديث الهياكل والنظم والسلوك كاستثمار طويل الأجل.<br>• <strong>إعادة التنظيم:</strong> تحدث لأسباب <strong>داخلية</strong> (تضارب الاختصاصات، بطء القرار، اتساع نطاق الإشراف، إدخال تكنولوجيا) أو <strong>خارجية</strong> (تغيرات السوق، ظروف اقتصادية وسياسية، التنمية الشاملة)."
+              },
+              {
+                heading: "ضوابط تفويض السلطة وما لا يجوز تفويضه",
+                body: "• <strong>مزايا التفويض:</strong> تخفيف العبء عن الإدارة العليا، منع الاختناقات، وتدريب الصف الثاني.<br>• <strong>ما لا يُفوَّض:</strong> جوهر الوظائف الإدارية (وضع الأهداف العامة، اعتماد الهيكل، إقرار نظم الأجور والحوافز، ووضع معايير الرقابة)، الحفاظ على الروح المعنوية، المهام السرية أو المخالفة للقانون، أو ما يفوق قدرات المرؤوس."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 5,
+        number: "الفصل الخامس",
+        title: "القيادة",
+        subtitle: "التأثير والتحفيز، قواعد القوة الثمانية، الفرق بين المدير والقائد، نظريات وأنماط القيادة، وصناعة القائد",
+        icon: "fa-chess-king",
+        accentHex: 0xf43f5e,
+        badgeColor: "from-rose-400 to-red-600",
+        geometryType: "torusKnot",
+        summaryLead: "القيادة هي جوهر التوجيه الإداري؛ وتعتمد على القدرة على التأثير في سلوك الأفراد والجماعات وإلهامهم وتحفيزهم لتحقيق الأهداف برغبة واقتناع.",
+        sections: [
+          {
+            title: "1. ماهية القيادة وقواعد القوة الثمانية (فرنش ورافن)",
+            icon: "fa-bolt",
+            items: [
+              {
+                heading: "الفرق بين القوة والسلطة ومصادر القوة",
+                body: "<strong>القوة</strong> هي القدرة العامة على التأثير في الآخرين، بينما <strong>السلطة</strong> هي القوة الشرعية المستمدة من المنصب الرسمي. وقسّم <strong>فرنش ورافن</strong> قواعد القوة إلى مجموعتين:<br>• <strong>قوة الوظيفة/المنصب (4):</strong> <strong>المشروعة</strong> (بحكم المركز)، <strong>المكافأة</strong> (منح الحوافز والترقيات)، <strong>القسرية</strong> (الجزاءات والعقوبات)، و<strong>الموارد</strong> (التحكم في توزيع الموارد).<br>• <strong>قوة الشخصية (4):</strong> <strong>المرجع/الإعجاب</strong> (محبة واحترام المرؤوسين)، <strong>الخبراء</strong> (المعرفة والمهارة التخصصية)، <strong>المعلوماتية</strong> (امتلاك المعلومات)، و<strong>العلاقات</strong> (شبكات التواصل)."
+              }
+            ]
+          },
+          {
+            title: "2. دور القائد ومهاراته والفرق بين المدير والقائد",
+            icon: "fa-user-tie",
+            items: [
+              {
+                heading: "أدوار القائد ومهاراته ومقارنته بالمدير التقليدي",
+                body: "• <strong>دور القائد:</strong> تحقيق استقرار الجماعة وتحفيزها، التكيف مع التغيير، تطوير أساليب العمل، وحل الصراعات.<br>• <strong>المهارات الثلاث:</strong> المفاهيمية (الرؤية الكلية)، الإنسانية (فهم الدوافع والتواصل)، والفنية (إتقان العمل).<br>• <strong>المدير (الرئاسة) مقابل القائد:</strong> المدير يعتمد على السلطة الرسمية المفروضة من أعلى ويتعامل باللوائح والثواب والعقاب، بينما القائد يستمد نفوذه من <strong>قبول الجماعة وتفاعلها</strong> ويبني رؤية مشتركة."
+              }
+            ]
+          },
+          {
+            title: "3. نظريات وأنماط القيادة وصناعة القائد",
+            icon: "fa-users-rays",
+            items: [
+              {
+                heading: "النظريات الأربعة للقيادة",
+                body: "1. <strong>نظرية السمات:</strong> تربط القيادة بخصائص جسمانية، فكرية، نفسية، واجتماعية.<br>2. <strong>نظرية الرجل العظيم:</strong> تفترض أن القائد يُولد بمواهب فطرية استثنائية ولا يُصنع.<br>3. <strong>النظرية الموقفية:</strong> نجاح الأسلوب القيادي يتوقف على ظروف الموقف وطبيعة المرؤوسين.<br>4. <strong>نظرية الوظيفة:</strong> القيادة هي مجموع الأدوار التي تخدم الجماعة وقد يتقاسمها أكثر من عضو."
+              },
+              {
+                heading: "أنماط القيادة الثلاثة والقائد الجيد وصناعة القائد",
+                body: "• <strong>القيادة الديمقراطية:</strong> مشاركة وتشاور؛ ترفع الولاء والروح المعنوية وتناسب الخبراء، لكنها تستهلك وقتاً.<br>• <strong>القيادة الحرة (عدم التدخل):</strong> تفويض واسع ورقابة دنيا؛ تنجح مع الكفاءات العالية جداً وقد تسبب الفوضى مع غير المؤهلين.<br>• <strong>القيادة المتسلطة/المستبدة:</strong> انفراد بالقرار؛ تسبب التوتر وتوقف العمل بغياب القائد، لكنها فعالة في <strong>الأزمات والطوارئ</strong>.<br>• <strong>القائد الجيد وصناعة القائد:</strong> القائد الناجح يجمع بين الأنماط حسب الموقف، وتتم صناعة القائد بالتدريب، التمكين التدريجي، تنمية الوعي، والتقدير."
+              }
+            ]
+          },
+          {
+            title: "4. التحفيز ونظام الاتصالات",
+            icon: "fa-fire-flame-curved",
+            items: [
+              {
+                heading: "الدافع والحافز ومقومات التحفيز الفعال",
+                body: "• <strong>الاتصال ذو الاتجاهين:</strong> ركيزة أساسية لتعزيز الفهم والثقة بين القائد وفريقه.<br>• <strong>الدافع مقابل الحافز:</strong> <strong>الدافع</strong> قوة داخلية تنبع من حاجات الفرد، أما <strong>الحافز</strong> فهو مؤثر خارجي تقدمه المنظمة لإشباع تلك الحاجات.<br>• <strong>مؤشرات غياب التحفيز:</strong> ارتفاع الغياب، دوران العمالة، كثرة الشكاوى والحوادث، وتراجع الجودة.<br>• <strong>مقومات التحفيز الفعال:</strong> دراسة دوافع الأفراد، ربط الحافز بالأداء، الوضوح والعدالة، التوقيت المناسب، والمرونة والتقييم الدوري."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 6,
+        number: "الفصل السادس",
+        title: "الرقابة",
+        subtitle: "الرقابة الحديثة والسيبرانية، المجالات والأنواع، دورة الرقابة الرباعية، الأدوات الرقابية، والتغلب على مقاومة الرقابة",
+        icon: "fa-shield-halved",
+        accentHex: 0xf59e0b,
+        badgeColor: "from-amber-400 to-orange-600",
+        geometryType: "torus",
+        summaryLead: "الرقابة هي الوجه الآخر للتخطيط؛ وتهدف إلى التأكد من أن الأداء الفعلي يسير وفق الخطط والمعايير الموضوعة، واكتشاف الانحرافات وعلاجها ومنع تكرارها.",
+        sections: [
+          {
+            title: "1. مفهوم الرقابة والرقابة الحديثة (السيبرانية)",
+            icon: "fa-satellite-dish",
+            items: [
+              {
+                heading: "التحول من تصيّد الأخطاء إلى الوقاية والتوجيه",
+                body: "• <strong>مفهوم الرقابة:</strong> عملية تنظيمية مستمرة تقيس الأداء الفعلي وتقارنه بالمعايير وتصحح الانحرافات، وهي مكملة للتخطيط ولا تغني عنه.<br>• <strong>المفهوم الحديث (السيبرانية):</strong> يعتمد على <strong>الاتصالات الفعالة والتغذية العكسية وتكنولوجيا المعلومات</strong>، ويركز على تحليل أسباب الخطأ ومنع تكراره وتهيئة الإمكانات بدلاً من مجرد العقاب."
+              }
+            ]
+          },
+          {
+            title: "2. مجالات وأنواع الرقابة وعناصر فعاليتها",
+            icon: "fa-magnifying-glass-chart",
+            items: [
+              {
+                heading: "المجالات والرقابة الداخلية مقابل الخارجية",
+                body: "• <strong>مجالات الرقابة:</strong> حسب الوظائف الإدارية، أو حسب النشاط (إنتاج، تسويق، مالية، أفراد)، أو حسب الموارد (الأموال، الآلات والمواد، الجودة، الوقت).<br>• <strong>الرقابة الداخلية:</strong> تمارسها المنظمة ذاتياً عبر التسلسل الرئاسي ووحدات التفتيش والمراجعة الداخلية.<br>• <strong>الرقابة الخارجية:</strong> تمارسها أجهزة مستقلة (مثل <strong>الجهاز المركزي للمحاسبات، الجهاز المركزي للتنظيم والإدارة، الرقابة الإدارية، مجلس الدولة</strong>).<br>• <strong>عناصر الرقابة الفعالة:</strong> إلمام الرقيب بفنيات العمل، وضوح الهدف للجميع، وتوافر الإمكانيات."
+              }
+            ]
+          },
+          {
+            title: "3. دورة عملية الرقابة (4 مراحل) والأدوات المساعدة",
+            icon: "fa-arrows-spin",
+            items: [
+              {
+                heading: "المراحل الأربعة المتتابعة للرقابة",
+                body: "1. <strong>تحديد معايير الإنجاز:</strong> ترجمة الأهداف لمعايير قابلة للقياس؛ وتشمل معايير <strong>كمية</strong> (وحدات الإنتاج) و<strong>غير كمية</strong> (الرضا الوظيفي عبر مؤشرات الغياب والشكاوى)، وتُصنف إلى: <strong>مالية، طبيعية، زمنية، وغير ملموسة</strong>.<br>2. <strong>قياس الأداء الفعلي:</strong> رصد النتائج الحقيقية أثناء وبعد التنفيذ.<br>3. <strong>مقارنة الأداء بالمعايير وتفسير النتائج:</strong> التركيز على <strong>الانحرافات الاستثنائية</strong> خارج الحدود المسموحة وتحديد سببها (خطأ في التنفيذ، أو في الخطة، أو في المعيار).<br>4. <strong>اتخاذ القرارات التصحيحية (3 مسارات):</strong> تصحيح مسار التنفيذ، أو مكافأة الإنجاز المتميز، أو تعديل المعايير إذا تغيرت الظروف."
+              },
+              {
+                heading: "الأدوات المساعدة في الرقابة (7 أدوات)",
+                body: "الإدارة بالاستثناء، الإدارة بالمعلومات، الميزانيات التقديرية، النسب المالية، البيانات الإحصائية، المراجعة الداخلية، والملاحظة الشخصية."
+              }
+            ]
+          },
+          {
+            title: "4. خصائص الرقابة الفعالة وأسباب مقاومتها وعلاجها",
+            icon: "fa-check-double",
+            items: [
+              {
+                heading: "الخصائص الخمس للرقابة الفعالة",
+                body: "1. <strong>التكامل</strong> (الارتباط بالخطط) | 2. <strong>المرونة</strong> (التكيف مع المتغيرات) | 3. <strong>الدقة</strong> (صحة البيانات) | 4. <strong>التوقيت المناسب</strong> (توفير المعلومة قبل فوات الأوان) | 5. <strong>الموضوعية</strong> (العدالة والبعد عن التحيز الشخصي)."
+              },
+              {
+                heading: "أسباب مقاومة الرقابة وكيفية التغلب عليها",
+                body: "• <strong>أسباب المقاومة (4):</strong> (1) الرقابة المفرطة الخانقة، (2) التركيز غير المناسب على جانب وإهمال آخر، (3) مكافأة عدم الكفاءة (كإنفاق فائض الميزانية آخر العام خوفاً من خفضها)، (4) الخوف من المساءلة المباشرة.<br>• <strong>طرق التغلب عليها:</strong> إشراك العاملين في وضع المعايير، تطبيق الإدارة بالأهداف، الموازنة بين الرقابة والمرونة، وإلغاء مكافأة عدم الكفاءة."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. إدارة الحالة (State Management) والتخزين المحلي
+    // =========================================================================
+    let currentView = 'home'; // 'home' أو رقم الفصل 1..6
+    let completedChapters = JSON.parse(localStorage.getItem('mgmt_3d_completed') || '[]');
+    let isFocusMode = false;
+
+    function saveProgress() {
+      localStorage.setItem('mgmt_3d_completed', JSON.stringify(completedChapters));
+      updateProgressUI();
+    }
+
+    function toggleChapterComplete(chapterId) {
+      const idx = completedChapters.indexOf(chapterId);
+      if (idx === -1) {
+        completedChapters.push(chapterId);
+        showToast(`أحسنت! تم تحديد "${CHAPTERS_DATA[chapterId - 1].number}" كمكتمل 🎉`);
+      } else {
+        completedChapters.splice(idx, 1);
+        showToast(`تم إلغاء علامة الاكتمال عن "${CHAPTERS_DATA[chapterId - 1].number}"`);
+      }
+      saveProgress();
+      renderNavPills();
+      if (currentView === 'home') renderHome();
+      else renderChapter(currentView);
+    }
+
+    function updateProgressUI() {
+      const count = completedChapters.length;
+      const pct = Math.round((count / CHAPTERS_DATA.length) * 100);
+      document.getElementById('progress-count').textContent = count;
+      document.getElementById('progress-percent').textContent = pct;
+      document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-message').textContent = msg;
+      box.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    function toggleFocusMode() {
+      isFocusMode = !isFocusMode;
+      document.body.classList.toggle('focus-mode', isFocusMode);
+      const exitBtn = document.getElementById('exit-focus-btn');
+      if (isFocusMode) {
+        exitBtn.classList.remove('hidden');
+        showToast('تم تفعيل وضع التركيز للقراءة والمراجعة');
+      } else {
+        exitBtn.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 3. الأشكال التفاعلية المبسطة لكل فصل (Interactive Visual Diagrams)
+    // =========================================================================
+    function getChapterInteractiveLab(chapterId) {
+      if (chapterId === 1) {
+        // الفصل الأول: خط زمني + هرم ماسلو + X vs Y + مصفوفة أنسوف
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-amber-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">المختبر التفاعلي للفصل الأول</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">أشكال بصرية لتبسيط تطور الفكر الإداري</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">انقر على العناصر للاستكشاف</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. الخط الزمني التفاعلي للمدارس الإدارية -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-timeline"></i> 1. الخط الزمني التفاعلي لتطور الإدارة
+                </h4>
+                <div class="flex flex-wrap gap-2 mb-4" id="ch1-timeline-btns">
+                  <button onclick="setCh1Timeline(0)" class="ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition">الحضارات القديمة</button>
+                  <button onclick="setCh1Timeline(1)" class="ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">الثورة الصناعية</button>
+                  <button onclick="setCh1Timeline(2)" class="ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">الكلاسيكية</button>
+                  <button onclick="setCh1Timeline(3)" class="ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">السلوكية</button>
+                  <button onclick="setCh1Timeline(4)" class="ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">الكمية والحديثة</button>
+                </div>
+                <div id="ch1-timeline-display" class="p-4 rounded-xl bg-slate-950/80 border border-amber-500/25 text-sm leading-relaxed text-slate-200 min-h-[120px]">
+                  <div class="font-extrabold text-amber-400 mb-1">3000 ق.م – عصر النهضة</div>
+                  السومريون (سجلات تجارية وقانون حمورابي 282 مادة)، الفراعنة (الأهرامات، دستور حور محب 1213 ق.م، تخطيط سيدنا يوسف 1400 ق.م)، الإغريق والرومان (تقسيم الإمبراطورية 284 ق.م)، ثم بيت المال الإسلامي وعصر النهضة الإيطالي.
+                </div>
+              </div>
+
+              <!-- 2. هرم ماسلو التفاعلي -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-pyramid"></i> 2. هرم ماسلو للحاجات الإنسانية (1943)
+                </h4>
+                <div class="flex flex-col items-center gap-1.5 my-2">
+                  <button onclick="setMaslow(4)" class="w-[44%] py-1.5 px-2 rounded-t-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-extrabold text-xs hover:scale-105 transition">5. تحقيق الذات</button>
+                  <button onclick="setMaslow(3)" class="w-[58%] py-1.5 px-2 rounded bg-amber-500/85 text-slate-950 font-extrabold text-xs hover:scale-105 transition">4. حاجات التقدير</button>
+                  <button onclick="setMaslow(2)" class="w-[72%] py-1.5 px-2 rounded bg-sky-500/80 text-white font-bold text-xs hover:scale-105 transition">3. الحاجات الاجتماعية</button>
+                  <button onclick="setMaslow(1)" class="w-[86%] py-1.5 px-2 rounded bg-indigo-500/80 text-white font-bold text-xs hover:scale-105 transition">2. حاجات الأمان</button>
+                  <button onclick="setMaslow(0)" class="w-full py-1.5 px-2 rounded-b-xl bg-slate-700 text-white font-bold text-xs hover:scale-105 transition">1. الحاجات الفسيولوجية (القاعدة)</button>
+                </div>
+                <div id="maslow-info" class="mt-3 p-3 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-slate-200">
+                  <strong class="text-amber-400">اضغط على أي طبقة في الهرم:</strong> تترتب الحاجات تصاعدياً؛ لا ينتقل الفرد للمستوى الأعلى إلا بعد إشباع المستوى الأدنى بدرجة مقبولة.
+                </div>
+              </div>
+
+              <!-- 3. مقارنة تفاعلية: نظرية X مقابل نظرية Y -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-code-compare"></i> 3. نظرية X مقابل نظرية Y (ماكجريجور)
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                  <div class="p-3.5 rounded-xl bg-rose-950/45 border border-rose-500/35">
+                    <div class="font-black text-rose-300 text-sm mb-2">نظرية X (النظرة السلبية)</div>
+                    <ul class="space-y-1.5 text-slate-200 list-disc pr-4">
+                      <li>الفرد يكره العمل بطبعه ويتجنبه.</li>
+                      <li>يتهرب من المسؤولية ويفضل التوجيه.</li>
+                      <li>يحتاج للإكراه والرقابة الصارمة والتهديد بالعقاب.</li>
+                    </ul>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-emerald-950/45 border border-emerald-500/35">
+                    <div class="font-black text-emerald-300 text-sm mb-2">نظرية Y (النظرة الإيجابية)</div>
+                    <ul class="space-y-1.5 text-slate-200 list-disc pr-4">
+                      <li>العمل نشاط طبيعي كاللعب والراحة.</li>
+                      <li>يسعى لتحمل المسؤولية ويمارس الرقابة الذاتية.</li>
+                      <li>يمتلك القدرة على الإبداع والابتكار إذا حُفِّز.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. مصفوفة أنسوف التفاعلية -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-table-cells-large"></i> 4. مصفوفة أنسوف للنمو الاستراتيجي (2×2)
+                </h4>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <button onclick="setAnsoff(0)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 border border-amber-500/30 text-right transition">
+                    <div class="font-bold text-amber-300">1. اختراق السوق</div>
+                    <div class="text-slate-400 mt-0.5">منتج حالي + سوق حالي</div>
+                  </button>
+                  <button onclick="setAnsoff(1)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 border border-amber-500/30 text-right transition">
+                    <div class="font-bold text-sky-300">2. تطوير المنتج</div>
+                    <div class="text-slate-400 mt-0.5">منتج جديد + سوق حالي</div>
+                  </button>
+                  <button onclick="setAnsoff(2)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 border border-amber-500/30 text-right transition">
+                    <div class="font-bold text-emerald-300">3. تطوير السوق</div>
+                    <div class="text-slate-400 mt-0.5">منتج حالي + سوق جديد</div>
+                  </button>
+                  <button onclick="setAnsoff(3)" class="p-3 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 border border-amber-500/30 text-right transition">
+                    <div class="font-bold text-rose-300">4. التنويع (الأعلى مخاطرة)</div>
+                    <div class="text-slate-400 mt-0.5">منتج جديد + سوق جديد</div>
+                  </button>
+                </div>
+                <div id="ansoff-detail" class="mt-2.5 p-2.5 rounded-lg bg-slate-950/80 text-xs text-slate-300 border border-slate-800">
+                  اختر مربعاً من مصفوفة أنسوف لعرض شرح الاستراتيجية.
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (chapterId === 2) {
+        // الفصل الثاني: المستويات والمهارات + مصفوفة الكفاءة والفعالية + أدوار مينتزبرج + قوى بورتر
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-sky-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold text-sky-400">المختبر التفاعلي للفصل الثاني</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">خرائط العملية الإدارية والبيئة ومهارات المديرين</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">تفاعل مع النماذج أدناه</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. المستويات الإدارية والمهارات الثلاث -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-sky-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-bars-progress"></i> 1. توزيع المهارات حسب المستوى الإداري
+                </h4>
+                <div class="space-y-3 text-xs">
+                  <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-700">
+                    <div class="flex justify-between font-bold text-amber-300 mb-1.5">
+                      <span>الإدارة العليا (رئيس مجلس الإدارة / المدير العام)</span>
+                      <span>فكرية عالية</span>
+                    </div>
+                    <div class="w-full h-4 rounded-full overflow-hidden flex">
+                      <div class="bg-amber-400 w-[50%] flex items-center justify-center text-[10px] text-slate-950 font-black">فكرية</div>
+                      <div class="bg-sky-400 w-[35%] flex items-center justify-center text-[10px] text-slate-950 font-black">إنسانية</div>
+                      <div class="bg-emerald-400 w-[15%] flex items-center justify-center text-[10px] text-slate-950 font-black">فنية</div>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-700">
+                    <div class="flex justify-between font-bold text-sky-300 mb-1.5">
+                      <span>الإدارة الوسطى (مديرو الإدارات والأقسام)</span>
+                      <span>متوازنة</span>
+                    </div>
+                    <div class="w-full h-4 rounded-full overflow-hidden flex">
+                      <div class="bg-amber-400 w-[30%] flex items-center justify-center text-[10px] text-slate-950 font-black">فكرية</div>
+                      <div class="bg-sky-400 w-[40%] flex items-center justify-center text-[10px] text-slate-950 font-black">إنسانية</div>
+                      <div class="bg-emerald-400 w-[30%] flex items-center justify-center text-[10px] text-slate-950 font-black">فنية</div>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-700">
+                    <div class="flex justify-between font-bold text-emerald-300 mb-1.5">
+                      <span>الإدارة التنفيذية / الصف الأول (المشرفون)</span>
+                      <span>فنية عالية</span>
+                    </div>
+                    <div class="w-full h-4 rounded-full overflow-hidden flex">
+                      <div class="bg-amber-400 w-[15%] flex items-center justify-center text-[10px] text-slate-950 font-black">فكرية</div>
+                      <div class="bg-sky-400 w-[35%] flex items-center justify-center text-[10px] text-slate-950 font-black">إنسانية</div>
+                      <div class="bg-emerald-400 w-[50%] flex items-center justify-center text-[10px] text-slate-950 font-black">فنية</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. مصفوفة الكفاءة والفعالية -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-sky-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-bullseye"></i> 2. مصفوفة الكفاءة والفعالية والأداء التنظيمي
+                </h4>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-400/50">
+                    <div class="font-black text-emerald-300">فعالية عالية + كفاءة عالية</div>
+                    <p class="text-slate-200 mt-1">أداء تنظيمي متميز: اختيار الأهداف الصحيحة وتحقيقها بأقل هدر للموارد.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-amber-950/50 border border-amber-400/40">
+                    <div class="font-black text-amber-300">فعالية عالية + كفاءة منخفضة</div>
+                    <p class="text-slate-200 mt-1">تتحقق الأهداف المطلوبة ولكن بتكلفة عالية وهدر في الموارد.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-sky-950/50 border border-sky-400/40">
+                    <div class="font-black text-sky-300">فعالية منخفضة + كفاءة عالية</div>
+                    <p class="text-slate-200 mt-1">إتقان في تنفيذ أعمال غير مناسبة؛ منتج عالي الجودة لا يطلبه السوق.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-400/40">
+                    <div class="font-black text-rose-300">فعالية منخفضة + كفاءة منخفضة</div>
+                    <p class="text-slate-200 mt-1">فشل تنظيمي: اختيار أهداف خاطئة مع إهدار كبير للموارد.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. أدوار مينتزبرج العشرة -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-sky-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-user-astronaut"></i> 3. أدوار المديرين العشرة (هنري مينتزبرج)
+                </h4>
+                <div class="flex gap-2 mb-3">
+                  <button onclick="setMintzberg(0)" class="flex-1 py-2 px-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">الشخصية (3)</button>
+                  <button onclick="setMintzberg(1)" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 font-bold text-xs">المعلوماتية (3)</button>
+                  <button onclick="setMintzberg(2)" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 font-bold text-xs">القرارية (4)</button>
+                </div>
+                <div id="mintzberg-box" class="p-3.5 rounded-xl bg-slate-950/80 border border-sky-500/25 text-xs text-slate-200 leading-relaxed">
+                  <strong class="text-sky-300 block mb-1">الأدوار الشخصية / التفاعلية (3 أدوار):</strong>
+                  1. <strong>ممثل المنظمة (الرمزي):</strong> حضور المناسبات وتوقيع الوثائق الرسمية.<br>
+                  2. <strong>القائد:</strong> توجيه وتحفيز وتدريب المرؤوسين.<br>
+                  3. <strong>حلقة الوصل:</strong> بناء شبكة علاقات داخلية وخارجية.
+                </div>
+              </div>
+
+              <!-- 4. قوى بورتر الخمس ودورة حياة الصناعة -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-sky-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-shield-virus"></i> 4. نموذج بورتر للقوى الخمس للصناعة
+                </h4>
+                <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                  <div></div>
+                  <div class="p-2 rounded-lg bg-slate-900 border border-sky-400/30 font-bold text-sky-200">تهديد دخول منافسين جدد</div>
+                  <div></div>
+                  <div class="p-2 rounded-lg bg-slate-900 border border-amber-400/30 font-bold text-amber-200">قوة مساومة الموردين</div>
+                  <div class="p-2.5 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white font-black shadow">درجة التنافس في الصناعة</div>
+                  <div class="p-2 rounded-lg bg-slate-900 border border-amber-400/30 font-bold text-amber-200">قوة مساومة العملاء</div>
+                  <div></div>
+                  <div class="p-2 rounded-lg bg-slate-900 border border-rose-400/30 font-bold text-rose-200">تهديد المنتجات البديلة</div>
+                  <div></div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-slate-300 text-center">
+                  <strong>مراحل دورة حياة الصناعة (5):</strong> الولادة ← النمو ← الهزة ← النضج ← الانحدار/الرفض
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (chapterId === 3) {
+        // الفصل الثالث: SMART + SWOT + مستويات التخطيط + الأسلوب العلمي
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-emerald-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold text-emerald-400">المختبر التفاعلي للفصل الثالث</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">أدوات التخطيط الاستراتيجي وصياغة الأهداف</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">انقر على البطاقات</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. معايير الهدف الجيد SMART -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-emerald-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-star"></i> 1. خصائص الهدف الجيد الخمسة (SMART)
+                </h4>
+                <div class="grid grid-cols-5 gap-1.5 mb-3">
+                  <button onclick="setSmart(0)" class="p-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs text-center">S<br><span class="text-[10px]">محدد</span></button>
+                  <button onclick="setSmart(1)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-xs text-center">M<br><span class="text-[10px]">قياسي</span></button>
+                  <button onclick="setSmart(2)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-xs text-center">A<br><span class="text-[10px]">قابل للتحقيق</span></button>
+                  <button onclick="setSmart(3)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-xs text-center">R<br><span class="text-[10px]">واقعي</span></button>
+                  <button onclick="setSmart(4)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-xs text-center">T<br><span class="text-[10px]">زمني</span></button>
+                </div>
+                <div id="smart-box" class="p-3.5 rounded-xl bg-slate-950/80 border border-emerald-500/25 text-xs text-slate-200">
+                  <strong class="text-emerald-300">S - محدد (Specific):</strong> أن يكون الهدف واضحاً ودقيقاً وغير غامض، ويحدد ما المطلوب تحقيقه بالضبط.
+                </div>
+              </div>
+
+              <!-- 2. تحليل SWOT التفاعلي -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-emerald-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-border-all"></i> 2. نموذج التحليل الرباعي (SWOT Analysis)
+                </h4>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-400/40">
+                    <div class="font-black text-emerald-300">S — نقاط القوة (داخلي)</div>
+                    <p class="text-slate-300 mt-1">مزايا وإمكانات داخل المنظمة تمنحها تفوقاً تنافسياً.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-400/40">
+                    <div class="font-black text-rose-300">W — نقاط الضعف (داخلي)</div>
+                    <p class="text-slate-300 mt-1">قيود أو أوجه قصور داخلية تحد من أداء المنظمة.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-sky-950/55 border border-sky-400/40">
+                    <div class="font-black text-sky-300">O — الفرص (خارجي)</div>
+                    <p class="text-slate-300 mt-1">ظروف أو اتجاهات في البيئة الخارجية يمكن استثمارها.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-amber-950/50 border border-amber-400/40">
+                    <div class="font-black text-amber-300">T — التهديدات (خارجي)</div>
+                    <p class="text-slate-300 mt-1">مخاطر وتحديات خارجية قد تضر بالمنظمة.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. مقارنة مستويات التخطيط -->
+              <div class="glass-card-sub rounded-2xl p-5 lg:col-span-2">
+                <h4 class="text-base font-extrabold text-emerald-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-layer-group"></i> 3. المقارنة المرئية بين مستويات التخطيط الثلاثة
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div class="p-3.5 rounded-xl bg-slate-950/80 border-r-4 border-amber-400">
+                    <div class="font-black text-amber-300 text-sm">1. التخطيط الاستراتيجي</div>
+                    <div class="text-slate-400 mt-1">المستوى: الإدارة العليا • المدى: طويل (أكثر من 5 سنوات)</div>
+                    <p class="text-slate-200 mt-1.5">يرسم الرؤية والرسالة والأهداف الكلية للمنظمة ككل وتخصيص الموارد الكبرى.</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-950/80 border-r-4 border-sky-400">
+                    <div class="font-black text-sky-300 text-sm">2. التخطيط التكتيكي</div>
+                    <div class="text-slate-400 mt-1">المستوى: الإدارة الوسطى • المدى: متوسط (2 – 5 سنوات)</div>
+                    <p class="text-slate-200 mt-1.5">يترجم الاستراتيجية العامة إلى خطط للأقسام الوظيفية (تسويق، إنتاج، مالية...).</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-950/80 border-r-4 border-emerald-400">
+                    <div class="font-black text-emerald-300 text-sm">3. التخطيط التشغيلي</div>
+                    <div class="text-slate-400 mt-1">المستوى: الإدارة التنفيذية • المدى: قصير (3 أيام – سنتين)</div>
+                    <p class="text-slate-200 mt-1.5">يركز على الجداول اليومية والأسبوعية والبرامج والموازنات التفصيلية للوحدات.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (chapterId === 4) {
+        // الفصل الرابع: محاكي نطاق الإشراف + أسس التقسيم التنظيمي + ميزان السلطة والمسؤولية
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-purple-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold text-purple-400">المختبر التفاعلي للفصل الرابع</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">محاكي الهيكل التنظيمي ونطاق الإشراف والسلطة</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">جرب المحاكي التفاعلي</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. محاكي نطاق الإشراف -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-purple-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-sitemap"></i> 1. محاكي نطاق الإشراف (الضيق مقابل الواسع)
+                </h4>
+                <div class="flex gap-2 mb-3">
+                  <button onclick="setSpanMode('narrow')" class="flex-1 py-2 px-3 rounded-xl bg-purple-500 text-white font-bold text-xs">نطاق إشراف ضيق (هيكل طويل)</button>
+                  <button onclick="setSpanMode('wide')" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-200 font-bold text-xs">نطاق إشراف واسع (هيكل مسطح)</button>
+                </div>
+                <div id="span-visual-box" class="p-4 rounded-xl bg-slate-950/85 border border-purple-500/30 text-xs text-slate-200">
+                  <div class="flex flex-col items-center gap-2 mb-3">
+                    <span class="px-3 py-1 rounded bg-amber-500 text-slate-950 font-bold">المدير العام</span>
+                    <div class="flex gap-6">
+                      <span class="px-2.5 py-1 rounded bg-purple-600 text-white font-bold">مشرف 1</span>
+                      <span class="px-2.5 py-1 rounded bg-purple-600 text-white font-bold">مشرف 2</span>
+                    </div>
+                    <div class="flex gap-2 text-[11px]">
+                      <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+                    </div>
+                  </div>
+                  <p><strong class="text-purple-300">النطاق الضيق:</strong> عدد قليل من المرؤوسين لكل رئيس؛ يناسب الأعمال المعقدة وغير الروتينية، ويزيد المستويات الإدارية.</p>
+                </div>
+              </div>
+
+              <!-- 2. أسس التقسيم التنظيمي الخمسة وأنواع السلطة -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-purple-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-cubes-stacked"></i> 2. أسس تجميع الأنشطة (5) وأنواع السلطة (4)
+                </h4>
+                <div class="space-y-3 text-xs">
+                  <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <div class="font-bold text-amber-300 mb-1.5">أسس تجميع الأنشطة في وحدات إدارية:</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200">حسب الوظيفة</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200">حسب المنتج/السلعة</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200">حسب العملاء</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200">حسب المناطق الجغرافية</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-purple-200">حسب مراحل الإنتاج</span>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <div class="font-bold text-sky-300 mb-1.5">قاعدة ذهبية في التفويض:</div>
+                    <p class="text-slate-200"><strong>«السلطة تُفوَّض ولا تُلغى، والمسؤولية النهائية لا تُفوَّض»</strong> — يبقى المدير المفوِّض مسؤولاً أمام رؤسائه عن نتائج العمل المفوَّض.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (chapterId === 5) {
+        // الفصل الخامس: قواعد القوة الثمانية + أنماط القيادة + الدافع والحافز
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-rose-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold text-rose-400">المختبر التفاعلي للفصل الخامس</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">مصادر قوة القائد وأنماط القيادة ومعادلة التحفيز</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">استكشف الأنماط</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. قواعد القوة الثمانية لفرنش ورافن -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-rose-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-bolt-lightning"></i> 1. قواعد القوة الثمانية (فرنش ورافن)
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                  <div class="p-3 rounded-xl bg-slate-950/85 border border-amber-500/30">
+                    <div class="font-black text-amber-300 mb-2">أولاً: قوة الوظيفة / المنصب</div>
+                    <ul class="space-y-1.5 text-slate-200">
+                      <li>• <strong>المشروعة:</strong> بحكم المركز الرسمي.</li>
+                      <li>• <strong>المكافأة:</strong> منح الحوافز والترقيات.</li>
+                      <li>• <strong>القسرية:</strong> توقيع الجزاءات والعقوبات.</li>
+                      <li>• <strong>الموارد:</strong> التحكم في الموارد وتوزيعها.</li>
+                    </ul>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-950/85 border border-rose-500/30">
+                    <div class="font-black text-rose-300 mb-2">ثانياً: قوة الشخصية</div>
+                    <ul class="space-y-1.5 text-slate-200">
+                      <li>• <strong>المرجع:</strong> الإعجاب والولاء ومحاكاة القائد.</li>
+                      <li>• <strong>الخبراء:</strong> المعرفة والمهارة التخصصية.</li>
+                      <li>• <strong>المعلوماتية:</strong> امتلاك المعلومات.</li>
+                      <li>• <strong>العلاقات:</strong> الشبكات الداخلية والخارجية.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. مستكشف أنماط القيادة الثلاثة -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-rose-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-sliders"></i> 2. مستكشف أنماط القيادة الثلاثة
+                </h4>
+                <div class="flex gap-2 mb-3">
+                  <button onclick="setLeadStyle(0)" class="flex-1 py-2 px-2 rounded-xl bg-rose-500 text-white font-bold text-xs">الديمقراطية</button>
+                  <button onclick="setLeadStyle(1)" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-200 font-bold text-xs">المتسلطة</button>
+                  <button onclick="setLeadStyle(2)" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-200 font-bold text-xs">الحرة</button>
+                </div>
+                <div id="lead-style-box" class="p-3.5 rounded-xl bg-slate-950/85 border border-rose-500/25 text-xs text-slate-200 leading-relaxed">
+                  <strong class="text-emerald-300 block mb-1">القيادة الديمقراطية (المشاركة والتشاور):</strong>
+                  • <strong>المزايا:</strong> ترفع الروح المعنوية والولاء وجودة القرارات.<br>
+                  • <strong>القيود:</strong> تستهلك وقتاً أطول ولا تناسب الأزمات العاجلة.<br>
+                  • <strong>متى تنجح:</strong> مع المجموعات المدربة والمحفزة والخبراء.
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      if (chapterId === 6) {
+        // الفصل السادس: دائرة الرقابة الرباعية + مقاومة الرقابة وعلاجها
+        return `
+          <section class="glass-panel rounded-3xl p-5 sm:p-7 mb-8 border-amber-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <span class="text-xs font-bold text-amber-400">المختبر التفاعلي للفصل السادس</span>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-0.5">دورة عملية الرقابة ومعالجة الانحرافات والمقاومة</h3>
+              </div>
+              <span class="text-xs px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">اضغط على مراحل الدورة</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 1. دورة الرقابة الرباعية -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-rotate"></i> 1. دورة الرقابة الرباعية التفاعلية
+                </h4>
+                <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+                  <button onclick="setControlStep(0)" class="p-3 rounded-xl bg-amber-500 text-slate-950 font-black text-right">1. تحديد المعايير</button>
+                  <button onclick="setControlStep(1)" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-right">2. قياس الأداء الفعلي</button>
+                  <button onclick="setControlStep(2)" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-right">3. المقارنة وتفسير الانحراف</button>
+                  <button onclick="setControlStep(3)" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-right">4. القرارات التصحيحية</button>
+                </div>
+                <div id="control-step-box" class="p-3.5 rounded-xl bg-slate-950/85 border border-amber-500/30 text-xs text-slate-200 leading-relaxed">
+                  <strong class="text-amber-300 block mb-1">المرحلة 1: تحديد معايير الإنجاز</strong>
+                  ترجمة الأهداف والخطط إلى معايير واضحة قابلة للقياس (كمية كحجم الإنتاج، وغير كمية كالرضا الوظيفي عبر مؤشرات الغياب والشكاوى)، وتشمل معايير مالية، طبيعية، زمنية، وغير ملموسة.
+                </div>
+              </div>
+
+              <!-- 2. أسباب مقاومة الرقابة وطرق التغلب عليها -->
+              <div class="glass-card-sub rounded-2xl p-5">
+                <h4 class="text-base font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                  <i class="fa-solid fa-shield-heart"></i> 2. مصفوفة مقاومة الرقابة وعلاجها
+                </h4>
+                <div class="space-y-2 text-xs">
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center gap-2">
+                    <span class="text-rose-300 font-bold">الرقابة المفرطة الخانقة</span>
+                    <span class="text-emerald-300">← التوازن بين الرقابة والمرونة</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center gap-2">
+                    <span class="text-rose-300 font-bold">التركيز غير المناسب</span>
+                    <span class="text-emerald-300">← شمولية المعايير وتكاملها</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center gap-2">
+                    <span class="text-rose-300 font-bold">مكافأة عدم الكفاءة</span>
+                    <span class="text-emerald-300">← ربط المكافآت بالوفورات والكفاءة</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center gap-2">
+                    <span class="text-rose-300 font-bold">الخوف من المساءلة</span>
+                    <span class="text-emerald-300">← مشاركة الموظفين والإدارة بالأهداف</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+      return '';
+    }
+
+    // دوال التفاعل داخل المختبرات البصرية
+    function setCh1Timeline(idx) {
+      const data = [
+        { title: "3000 ق.م – عصر النهضة", text: "السومريون (سجلات تجارية وقانون حمورابي 282 مادة)، الفراعنة (الأهرامات، دستور حور محب 1213 ق.م، تخطيط سيدنا يوسف 1400 ق.م)، الإغريق والرومان (تقسيم الإمبراطورية 284 ق.م)، ثم بيت المال الإسلامي وعصر النهضة الإيطالي." },
+        { title: "الثورة الصناعية (1760 – 1900م)", text: "الانتقال من الورش المنزلية للمصانع الكبرى والآلة البخارية والتلغراف؛ وأبرز آدم سميث مزايا التخصص وتقسيم العمل لخفض التكلفة وتقليل زمن التدريب." },
+        { title: "المدرسة الكلاسيكية (نهاية القرن 19)", text: "تايلور (الإدارة العلمية والمبادئ الـ 4)، جانت (مخططات الجدولة)، جلبرت (دراسة الحركة الـ 17)، فايول (الوظائف الـ 5 والمبادئ الـ 14)، وماكس فيبر (البيروقراطية)." },
+        { title: "مدرسة الإدارة السلوكية (1920 – 1960م)", text: "تجارب هوثورن لإلتون مايو، ماري باركر فوليت وحل الصراع، هرم ماسلو للحاجات، نظرية العاملين لهيرزبرج، هربرت سايمون، ونظرية X و Y لماكجريجور." },
+        { title: "المدرسة الكمية والحديثة", text: "النماذج الرياضية وبيرت ونظرية الألعاب، ثم نهج العملية (كونتز)، النظم المفتوحة (بيرتالانفي)، الموقفية، الإدارة الاستراتيجية ومصفوفة أنسوف، الجودة اليابانية TQM، والتميز." }
+      ];
+      const box = document.getElementById('ch1-timeline-display');
+      if (box) box.innerHTML = `<div class="font-extrabold text-amber-400 mb-1">${data[idx].title}</div>${data[idx].text}`;
+      document.querySelectorAll('.ch1-tbtn').forEach((b, i) => {
+        b.className = i === idx
+          ? "ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition"
+          : "ch1-tbtn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+      });
+    }
+
+    function setMaslow(level) {
+      const levels = [
+        "<strong>1. الحاجات الفسيولوجية:</strong> الحاجات الأساسية للبقاء مثل الطعام والشراب والهواء والمأوى والأجر الأساسي.",
+        "<strong>2. حاجات الأمان:</strong> الحماية من الأخطار الجسدية والاقتصادية والاستقرار الوظيفي والتأمين الصحي.",
+        "<strong>3. الحاجات الاجتماعية:</strong> الانتماء والصداقة والقبول داخل جماعة العمل والعلاقات الإنسانية الجيدة.",
+        "<strong>4. حاجات التقدير:</strong> احترام الذات وتقدير الآخرين والمكانة الوظيفية والترقية والاعتراف بالإنجاز.",
+        "<strong>5. تحقيق الذات (قمة الهرم):</strong> استغلال الفرد لكامل قدراته وإمكاناته الإبداعية والوصول لأقصى طموحاته."
+      ];
+      const el = document.getElementById('maslow-info');
+      if (el) el.innerHTML = levels[level];
+    }
+
+    function setAnsoff(idx) {
+      const items = [
+        "<strong>اختراق السوق:</strong> زيادة مبيعات المنتجات الحالية في الأسواق الحالية عبر الترويج وتعديل الأسعار.",
+        "<strong>تطوير المنتج:</strong> تقديم منتجات جديدة أو محسّنة لعملاء المنظمة في أسواقها الحالية.",
+        "<strong>تطوير السوق:</strong> دخول أسواق جغرافية أو شرائح عملاء جديدة بنفس المنتجات الحالية.",
+        "<strong>التنويع:</strong> تقديم منتجات جديدة في أسواق جديدة تماماً (أعلى الاستراتيجيات مخاطرة وعائداً)."
+      ];
+      const el = document.getElementById('ansoff-detail');
+      if (el) el.innerHTML = items[idx];
+    }
+
+    function setMintzberg(idx) {
+      const groups = [
+        "<strong class='text-sky-300 block mb-1'>الأدوار الشخصية / التفاعلية (3 أدوار):</strong>1. <strong>ممثل المنظمة (الرمزي):</strong> حضور المناسبات وتوقيع الوثائق الرسمية.<br>2. <strong>القائد:</strong> توجيه وتحفيز وتدريب المرؤوسين.<br>3. <strong>حلقة الوصل:</strong> بناء شبكة علاقات داخلية وخارجية.",
+        "<strong class='text-sky-300 block mb-1'>الأدوار المعلوماتية (3 أدوار):</strong>1. <strong>المراقب:</strong> مسح البيئة وجمع المعلومات باستمرار.<br>2. <strong>الناشر:</strong> نقل المعلومات الهامة للمرؤوسين داخلياً.<br>3. <strong>المتحدث الرسمي:</strong> تمثيل المنظمة ونقل معلوماتها للجمهور والخارج.",
+        "<strong class='text-sky-300 block mb-1'>الأدوار القرارية (4 أدوار):</strong>1. <strong>الريادي:</strong> المبادرة بالتطوير والابتكار.<br>2. <strong>معالج المشاكل:</strong> التدخل لحل الأزمات الطارئة.<br>3. <strong>موزع الموارد:</strong> تخصيص الميزانيات والأفراد والوقت.<br>4. <strong>المفاوض:</strong> تمثيل المنظمة في المفاوضات والعقود."
+      ];
+      const el = document.getElementById('mintzberg-box');
+      if (el) el.innerHTML = groups[idx];
+    }
+
+    function setSmart(idx) {
+      const smarts = [
+        "<strong class='text-emerald-300'>S - محدد (Specific):</strong> أن يكون الهدف واضحاً ودقيقاً وغير غامض، ويحدد ما المطلوب تحقيقه بالضبط.",
+        "<strong class='text-emerald-300'>M - قابل للقياس (Measurable):</strong> وجود مؤشرات كمية أو نوعية لقياس مدى التقدم نحو الهدف.",
+        "<strong class='text-emerald-300'>A - قابل للتحقيق (Achievable):</strong> أن يكون في حدود القدرات والموارد المتاحة دون تعجيز.",
+        "<strong class='text-emerald-300'>R - واقعي (Realistic):</strong> مرتبط بواقع المنظمة ورسالتها وذو جدوى عملية.",
+        "<strong class='text-emerald-300'>T - مرتبط بزمن (Time-bound):</strong> تحديد تاريخ بداية ونهاية واضحين لإنجاز الهدف."
+      ];
+      const el = document.getElementById('smart-box');
+      if (el) el.innerHTML = smarts[idx];
+    }
+
+    function setSpanMode(mode) {
+      const box = document.getElementById('span-visual-box');
+      if (!box) return;
+      if (mode === 'narrow') {
+        box.innerHTML = `
+          <div class="flex flex-col items-center gap-2 mb-3">
+            <span class="px-3 py-1 rounded bg-amber-500 text-slate-950 font-bold">المدير العام</span>
+            <div class="flex gap-6">
+              <span class="px-2.5 py-1 rounded bg-purple-600 text-white font-bold">مشرف 1</span>
+              <span class="px-2.5 py-1 rounded bg-purple-600 text-white font-bold">مشرف 2</span>
+            </div>
+            <div class="flex gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800">موظف</span>
+            </div>
+          </div>
+          <p><strong class="text-purple-300">النطاق الضيق:</strong> عدد قليل من المرؤوسين لكل رئيس؛ يناسب الأعمال المعقدة وغير الروتينية، ويزيد المستويات الإدارية.</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="flex flex-col items-center gap-2 mb-3">
+            <span class="px-3 py-1 rounded bg-amber-500 text-slate-950 font-bold">المدير المباشر</span>
+            <div class="flex flex-wrap justify-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 1</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 2</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 3</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 4</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 5</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-700 text-white">موظف 6</span>
+            </div>
+          </div>
+          <p><strong class="text-emerald-300">النطاق الواسع:</strong> إشراف مدير واحد على عدد كبير من المرؤوسين؛ يناسب الأعمال الروتينية والمستقرة والموظفين الأكفاء، ويقلل المستويات الإدارية.</p>
+        `;
+      }
+    }
+
+    function setLeadStyle(idx) {
+      const styles = [
+        "<strong class='text-emerald-300 block mb-1'>القيادة الديمقراطية (المشاركة والتشاور):</strong>• <strong>المزايا:</strong> ترفع الروح المعنوية والولاء وجودة القرارات.<br>• <strong>القيود:</strong> تستهلك وقتاً أطول ولا تناسب الأزمات العاجلة.<br>• <strong>متى تنجح:</strong> مع المجموعات المدربة والمحفزة والخبراء.",
+        "<strong class='text-rose-300 block mb-1'>القيادة المتسلطة / المستبدة (الانفراد بالقرار):</strong>• <strong>المزايا:</strong> سرعة الحسم والانضباط في الطوارئ والأزمات وضيق الوقت.<br>• <strong>القيود:</strong> تسبب الانفعال والاعتمادية وتوقف العمل بغياب القائد.",
+        "<strong class='text-sky-300 block mb-1'>القيادة الحرة (الحد الأدنى من التدخل):</strong>• <strong>المزايا:</strong> تمنح استقلالية عالية للإبداع والبحث.<br>• <strong>القيود:</strong> قد تؤدي للعشوائية والبطء والتهرب؛ وتصلح فقط مع ذوي الكفاءة والخبرة العالية جداً."
+      ];
+      const el = document.getElementById('lead-style-box');
+      if (el) el.innerHTML = styles[idx];
+    }
+
+    function setControlStep(idx) {
+      const steps = [
+        "<strong class='text-amber-300 block mb-1'>المرحلة 1: تحديد معايير الإنجاز</strong>ترجمة الأهداف والخطط إلى معايير واضحة قابلة للقياس (كمية كحجم الإنتاج، وغير كمية كالرضا الوظيفي عبر مؤشرات الغياب والشكاوى)، وتشمل معايير مالية، طبيعية، زمنية، وغير ملموسة.",
+        "<strong class='text-amber-300 block mb-1'>المرحلة 2: قياس الأداء الفعلي</strong>متابعة الأداء الحقيقي أثناء وبعد التنفيذ باستخدام الملاحظة والتقارير والإحصاءات لتحديد مستوى التطابق.",
+        "<strong class='text-amber-300 block mb-1'>المرحلة 3: مقارنة الأداء وتفسير الانحرافات</strong>التركيز على <strong>الانحرافات الاستثنائية</strong> خارج الحدود المسموح بها، وتحليل أسبابها (خطأ في التنفيذ، أو في الخطة، أو في المعيار ذاته).",
+        "<strong class='text-amber-300 block mb-1'>المرحلة 4: اتخاذ القرارات التصحيحية (3 مسارات)</strong>إما (أ) تعديل الأداء الفعلي ليتطابق مع المعيار، أو (ب) مكافأة الإنجاز المتميز، أو (ج) تعديل المعايير إذا كانت غير واقعية أو تغيرت الظروف."
+      ];
+      const el = document.getElementById('control-step-box');
+      if (el) el.innerHTML = steps[idx];
+    }
+
+    // =========================================================================
+    // 4. رسم الواجهات (الرئيسية + صفحة كل فصل + البحث الفوري)
+    // =========================================================================
+    function renderNavPills() {
+      const container = document.getElementById('chapter-pills-container');
+      const homeBtn = document.getElementById('nav-btn-home');
+      homeBtn.className = currentView === 'home'
+        ? "nav-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-amber-500 text-slate-950 shadow"
+        : "nav-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-900/90 text-slate-200 hover:bg-slate-800 border border-slate-700/70";
+
+      container.innerHTML = CHAPTERS_DATA.map(ch => {
+        const isActive = currentView === ch.id;
+        const isDone = completedChapters.includes(ch.id);
+        return `
+          <button onclick="selectView(${ch.id})" class="nav-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+            isActive
+              ? 'bg-gradient-to-l from-amber-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+              : 'bg-slate-900/85 text-slate-200 hover:bg-slate-800 border border-slate-700/70'
+          }">
+            <i class="fa-solid ${ch.icon} text-xs"></i>
+            <span>${ch.number}: ${ch.title}</span>
+            ${isDone ? '<i class="fa-solid fa-circle-check text-emerald-400"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectView(view) {
+      currentView = view;
+      renderNavPills();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (view === 'home') {
+        update3DSceneForChapter(0);
+        renderHome();
+      } else {
+        update3DSceneForChapter(view);
+        renderChapter(view);
+      }
+      initTiltCards();
+    }
+
+    function renderHome() {
+      const main = document.getElementById('main-container');
+      main.innerHTML = `
+        <div class="animate-view">
+          <!-- قسم الترحيب الفاخر -->
+          <section class="glass-panel rounded-3xl p-6 sm:p-10 mb-9 relative overflow-hidden gold-border-glow">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+              <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold mb-4">
+                  <i class="fa-solid fa-cube"></i>
+                  <span>تجربة مذاكرة تفاعلية • جميع الفصول الستة</span>
+                </div>
+                <h2 class="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight mb-4">
+                  <span class="text-gold-gradient">منصة العقرب لـ ادارة الاعمال</span>
+                </h2>
+                <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-6">
+                  اختر أي فصل من الفصول الستة أدناه لاستعراض ملخصه الشامل، والتفاعل مع الرسوم البيانية والمختبرات البصرية المبسطة، ومتابعة نسبة إنجازك في المذاكرة.
+                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button onclick="selectView(1)" class="px-6 py-3 rounded-2xl bg-gradient-to-l from-amber-300 via-amber-400 to-amber-500 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/25 hover:scale-[1.02] transition flex items-center gap-2">
+                    <span>ابدأ من الفصل الأول</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- الإطار الذهبي الثابت لصورة المنصة -->
+              <div class="shrink-0">
+                <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl p-1.5 bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 shadow-2xl shadow-amber-500/30">
+                  <div class="w-full h-full rounded-[20px] overflow-hidden bg-white flex items-center justify-center">
+                    <img src="FB_IMG_16506616645260599.jpg" onerror="this.onerror=null;this.src='https://placehold.co/300x300/081026/d4af37?text=العقرب';" alt="شعار منصة العقرب لـ ادارة الاعمال" class="w-full h-full object-contain" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- شبكة بطاقات الفصول الستة ثلاثية الأبعاد -->
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
+              <span class="w-3 h-7 rounded-full bg-amber-400 inline-block"></span>
+              <span>فصول المقرر الدراسي (6 فصول)</span>
+            </h3>
+            <span class="text-xs text-slate-400 hidden sm:inline">مرر الماوس فوق البطاقات لاستكشاف التأثير ثلاثي الأبعاد</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${CHAPTERS_DATA.map(ch => {
+              const isDone = completedChapters.includes(ch.id);
+              return `
+                <article onclick="selectView(${ch.id})" class="tilt-card glass-panel rounded-3xl p-6 cursor-pointer flex flex-col justify-between group hover:border-amber-400/60 relative overflow-hidden">
+                  <div class="tilt-card-inner">
+                    <div class="flex items-center justify-between mb-4">
+                      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${ch.badgeColor} flex items-center justify-center text-slate-950 shadow-lg group-hover:scale-110 transition">
+                        <i class="fa-solid ${ch.icon} text-xl"></i>
+                      </div>
+                      <span class="px-3 py-1 rounded-full text-xs font-extrabold ${
+                        isDone
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                          : 'bg-slate-900/90 text-amber-300 border border-amber-500/25'
+                      }">
+                        ${isDone ? '<i class="fa-solid fa-check ml-1"></i> مكتمل' : ch.number}
+                      </span>
+                    </div>
+
+                    <h4 class="text-xl font-black text-white group-hover:text-amber-300 transition mb-2">
+                      ${ch.number}: ${ch.title}
+                    </h4>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                      ${ch.subtitle}
+                    </p>
+                  </div>
+
+                  <div class="tilt-card-inner pt-4 border-t border-slate-800/90 flex items-center justify-between text-xs font-bold">
+                    <span class="text-slate-400">${ch.sections.length} محاور رئيسية + أشكال تفاعلية</span>
+                    <span class="text-amber-400 group-hover:-translate-x-1 transition flex items-center gap-1.5">
+                      <span>ادخل الفصل</span>
+                      <i class="fa-solid fa-arrow-left"></i>
+                    </span>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChapter(chapterId) {
+      const ch = CHAPTERS_DATA.find(c => c.id === chapterId);
+      if (!ch) return;
+      const isDone = completedChapters.includes(ch.id);
+      const prevCh = CHAPTERS_DATA.find(c => c.id === chapterId - 1);
+      const nextCh = CHAPTERS_DATA.find(c => c.id === chapterId + 1);
+
+      const main = document.getElementById('main-container');
+      main.innerHTML = `
+        <div class="animate-view">
+          <!-- رأس الفصل -->
+          <div class="glass-panel rounded-3xl p-6 sm:p-8 mb-7 relative overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="flex items-start gap-4 max-w-3xl">
+                <div class="w-14 h-14 shrink-0 rounded-2xl bg-gradient-to-br ${ch.badgeColor} flex items-center justify-center text-slate-950 shadow-xl">
+                  <i class="fa-solid ${ch.icon} text-2xl"></i>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-xs font-extrabold px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">${ch.number}</span>
+                    <button onclick="selectView('home')" class="text-xs text-slate-400 hover:text-amber-300 transition">
+                      <i class="fa-solid fa-grid-2 ml-1"></i> العودة لكل الفصول
+                    </button>
+                  </div>
+                  <h2 class="text-2xl sm:text-4xl font-black text-white">${ch.title}</h2>
+                  <p class="text-slate-300 text-sm sm:text-base mt-2 leading-relaxed">${ch.summaryLead}</p>
+                </div>
+              </div>
+
+              <!-- زر تحديد الفصل كمكتمل -->
+              <button onclick="toggleChapterComplete(${ch.id})" class="px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition flex items-center gap-2 ${
+                isDone
+                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25'
+                  : 'bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40'
+              }">
+                <i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-circle'}"></i>
+                <span>${isDone ? 'تم إتمام مذاكرة الفصل' : 'تحديد الفصل كمكتمل'}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- المختبر البصري والأشكال التفاعلية الخاصة بالفصل -->
+          ${getChapterInteractiveLab(ch.id)}
+
+          <!-- الملخص الأكاديمي الكامل والمنظم -->
+          <div class="space-y-6">
+            ${ch.sections.map(sec => `
+              <section class="glass-panel rounded-3xl p-5 sm:p-7">
+                <h3 class="text-lg sm:text-xl font-black text-gold-gradient mb-4 flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                  <i class="fa-solid ${sec.icon} text-amber-400"></i>
+                  <span>${sec.title}</span>
+                </h3>
+                <div class="grid grid-cols-1 gap-4">
+                  ${sec.items.map(item => `
+                    <div class="glass-card-sub rounded-2xl p-4 sm:p-5">
+                      <h4 class="text-base font-extrabold text-white mb-2 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                        <span>${item.heading}</span>
+                      </h4>
+                      <div class="text-sm sm:text-[15px] text-slate-200 leading-8 font-tajawal">
+                        ${item.body}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            `).join('')}
+          </div>
+
+          <!-- شريط التنقل بين الفصل السابق والتالي -->
+          <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+            ${prevCh ? `
+              <button onclick="selectView(${prevCh.id})" class="px-5 py-3 rounded-2xl glass-panel hover:border-amber-400/50 text-sm font-bold text-white flex items-center gap-2.5 transition">
+                <i class="fa-solid fa-arrow-right text-amber-400"></i>
+                <span>السابق: ${prevCh.number} (${prevCh.title})</span>
+              </button>
+            ` : '<div></div>'}
+
+            ${nextCh ? `
+              <button onclick="selectView(${nextCh.id})" class="px-5 py-3 rounded-2xl bg-gradient-to-l from-amber-400 to-amber-500 text-slate-950 text-sm font-black shadow-lg shadow-amber-500/20 hover:scale-[1.02] flex items-center gap-2.5 transition">
+                <span>التالي: ${nextCh.number} (${nextCh.title})</span>
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+            ` : `
+              <button onclick="selectView('home')" class="px-5 py-3 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-black shadow-lg flex items-center gap-2">
+                <i class="fa-solid fa-award"></i>
+                <span>أنهيت الفصول الستة! العودة للرئيسية</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. محرك البحث الفوري داخل جميع الفصول
+    // =========================================================================
+    function handleSearch(query) {
+      const q = query.trim();
+      const drawer = document.getElementById('search-results-drawer');
+      const list = document.getElementById('search-results-list');
+      const countEl = document.getElementById('search-hits-count');
+      const clearBtn = document.getElementById('clear-search-btn');
+
+      if (!q) {
+        drawer.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      const hits = [];
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escaped})`, 'gi');
+
+      CHAPTERS_DATA.forEach(ch => {
+        ch.sections.forEach(sec => {
+          sec.items.forEach(item => {
+            const plainBody = item.body.replace(/<[^>]+>/g, ' ');
+            if (item.heading.toLowerCase().includes(q.toLowerCase()) || plainBody.toLowerCase().includes(q.toLowerCase())) {
+              hits.push({
+                chapterId: ch.id,
+                chapterLabel: `${ch.number}: ${ch.title}`,
+                heading: item.heading.replace(regex, '<mark class="search-hl">$1</mark>'),
+                snippet: plainBody.substring(0, 175).replace(regex, '<mark class="search-hl">$1</mark>') + '...'
+              });
+            }
+          });
+        });
+      });
+
+      countEl.textContent = hits.length;
+      drawer.classList.remove('hidden');
+
+      if (hits.length === 0) {
+        list.innerHTML = `<div class="col-span-2 text-center py-6 text-sm text-slate-400">لا توجد نتائج مطابقة لعبارة "<strong class="text-white">${q}</strong>". جرب كلمة أخرى.</div>`;
+        return;
+      }
+
+      list.innerHTML = hits.map(h => `
+        <div onclick="selectView(${h.chapterId}); clearSearch();" class="p-3.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/50 cursor-pointer transition">
+          <div class="text-[11px] font-bold text-amber-400 mb-1">${h.chapterLabel}</div>
+          <div class="text-sm font-extrabold text-white mb-1">${h.heading}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${h.snippet}</p>
+        </div>
+      `).join('');
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('global-search');
+      input.value = '';
+      document.getElementById('search-results-drawer').classList.add('hidden');
+      document.getElementById('clear-search-btn').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. تأثير البطاقات ثلاثية الأبعاد (3D Tilt Cards)
+    // =========================================================================
+    function initTiltCards() {
+      const cards = document.querySelectorAll('.tilt-card');
+      cards.forEach(card => {
+        card.addEventListener('mousemove', e => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -6;
+          const rotateY = ((x - centerX) / centerX) * 6;
+          card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.015, 1.015, 1.015)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. مشهد Three.js التفاعلي ثلاثي الأبعاد في الخلفية
+    // =========================================================================
+    let scene, camera, renderer, heroGroup, heroMesh, wireMesh, particlesMesh;
+    let targetColor = new THREE.Color(0xd4af37);
+    let mouseX = 0, mouseY = 0;
+
+    function initThreeBackground() {
+      const canvas = document.getElementById('bg-canvas');
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 16;
+
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // إضاءة فاخرة
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+      scene.add(ambientLight);
+
+      const pointLight1 = new THREE.PointLight(0xffd700, 1.8, 60);
+      pointLight1.position.set(12, 10, 14);
+      scene.add(pointLight1);
+
+      const pointLight2 = new THREE.PointLight(0x38bdf8, 1.4, 60);
+      pointLight2.position.set(-14, -10, 10);
+      scene.add(pointLight2);
+
+      // المجسم المركزي الديناميكي
+      heroGroup = new THREE.Group();
+      heroGroup.position.set(-6.5, 1.2, -3);
+      scene.add(heroGroup);
+
+      buildHeroGeometry('icosahedron', 0xd4af37);
+
+      // جزيئات نجوم ذهبية وزرقاء عائمة
+      const particlesCount = 320;
+      const posArray = new Float32Array(particlesCount * 3);
+      for (let i = 0; i < particlesCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 44;
+      }
+      const particlesGeo = new THREE.BufferGeometry();
+      particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      const particlesMat = new THREE.PointsMaterial({
+        size: 0.11,
+        color: 0xfde68a,
+        transparent: true,
+        opacity: 0.65
+      });
+      particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+      scene.add(particlesMesh);
+
+      window.addEventListener('mousemove', e => {
+        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function buildHeroGeometry(type, hexColor) {
+      if (!heroGroup) return;
+      while (heroGroup.children.length > 0) {
+        const child = heroGroup.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+        heroGroup.remove(child);
+      }
+
+      let geo;
+      switch (type) {
+        case 'pyramid':
+          geo = new THREE.ConeGeometry(3.4, 4.6, 4);
+          break;
+        case 'octahedron':
+          geo = new THREE.OctahedronGeometry(3.4, 0);
+          break;
+        case 'icosahedron':
+          geo = new THREE.IcosahedronGeometry(3.3, 0);
+          break;
+        case 'dodecahedron':
+          geo = new THREE.DodecahedronGeometry(3.3, 0);
+          break;
+        case 'torusKnot':
+          geo = new THREE.TorusKnotGeometry(2.3, 0.65, 90, 14);
+          break;
+        case 'torus':
+          geo = new THREE.TorusGeometry(2.8, 0.85, 20, 48);
+          break;
+        default:
+          geo = new THREE.IcosahedronGeometry(3.4, 1);
+      }
+
+      const solidMat = new THREE.MeshStandardMaterial({
+        color: hexColor,
+        metalness: 0.75,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.22
+      });
+      heroMesh = new THREE.Mesh(geo, solidMat);
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: hexColor,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.36
+      });
+      wireMesh = new THREE.Mesh(geo, wireMat);
+      wireMesh.scale.set(1.06, 1.06, 1.06);
+
+      heroGroup.add(heroMesh);
+      heroGroup.add(wireMesh);
+    }
+
+    function update3DSceneForChapter(chapterId) {
+      if (!heroGroup) return;
+      if (chapterId === 0) {
+        buildHeroGeometry('default', 0xd4af37);
+      } else {
+        const ch = CHAPTERS_DATA.find(c => c.id === chapterId);
+        if (ch) buildHeroGeometry(ch.geometryType, ch.accentHex);
+      }
+    }
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (heroGroup) {
+        heroGroup.rotation.y += 0.0045;
+        heroGroup.rotation.x += 0.002;
+        heroGroup.position.x += ((mouseX * 1.4 - 6.5) - heroGroup.position.x) * 0.04;
+        heroGroup.position.y += ((mouseY * 1.2 + 1.2) - heroGroup.position.y) * 0.04;
+      }
+      if (particlesMesh) {
+        particlesMesh.rotation.y -= 0.0008;
+        particlesMesh.rotation.x += 0.0004;
+      }
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // بدء التشغيل عند اكتمال تحميل الصفحة
+    window.onload = function () {
+      try {
+        initThreeBackground();
+        animateThree();
+      } catch (err) {
+        console.warn('3D fallback active:', err);
+      }
+      updateProgressUI();
+      renderNavPills();
+      renderHome();
+      initTiltCards();
+    };
+  </script>
+</body>
+</html>
